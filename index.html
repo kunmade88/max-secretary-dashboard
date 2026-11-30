@@ -732,6 +732,7 @@ function sayDone(kind, msg){
   askDone.hidden = false;
   askDone.className = 'askdone ' + kind;
   askDone.textContent = msg;
+  try { askDone.scrollIntoView({block: 'nearest'}); } catch(e){}
 }
 const askBtn = document.getElementById('askBtn');
 if (askBtn) askBtn.addEventListener('click', askOpen);
