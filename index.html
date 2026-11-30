@@ -91,11 +91,12 @@
   /* widget list */
   .wlist{display:none;list-style:none;margin:6px 0 0;padding:0}
   .wlist li{display:flex;align-items:center;gap:5px;padding:5px 6px;border-radius:9px;background:var(--card);
-    border:1px solid var(--line);margin-bottom:4px;font-size:10.5px;font-weight:700;cursor:pointer;min-width:0}
+    border:1px solid var(--line);margin-bottom:4px;font-size:10.5px;font-weight:700;cursor:pointer;
+    min-width:0;overflow:hidden}
   .wlist .we{font-size:11px}
   .wlist b{font-weight:800;white-space:nowrap}
   .wlist .ws{color:var(--muted);font-weight:600;margin-left:auto;white-space:nowrap;overflow:hidden;
-    text-overflow:ellipsis;font-size:10px}
+    text-overflow:ellipsis;font-size:10px;flex:1 1 auto;min-width:0;text-align:right}
   .wdot{width:6px;height:6px;border-radius:50%;background:var(--red);flex:none}
 
   .foot{margin:14px 2px 0;text-align:center;font-size:9.5px;color:#A2937E;line-height:1.5}
