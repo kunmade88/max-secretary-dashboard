@@ -299,7 +299,7 @@ function buildMembers(){
       status: (h.status || (isCal ? cal.status : g.status)),
       detail: h.detail || (isCal ? cal.detail : ''),
       x: g.x, y: g.y, w: g.w,
-      count: h.count || '',
+      count: isCal ? String(cal.today.length + cal.upcoming.length) : (h.count || ''),
       tone: h.tone || g.tone,
       alert: !!h.alert,
       isCal: isCal
@@ -330,7 +330,7 @@ function calendarRows(){
   const rows = [];
   (c.today||[]).forEach((ev, i) => rows.push({
     id: ev.id || ('cal-t' + i), kind: 'cal', title: ev.title || '',
-    tag: ev.time || '오늘', tagCls: ev.state === 'done' ? 'ok' : 'high',
+    tag: ev.time || '오늘', tagCls: ev.state === 'done' ? 'ok' : '',
     lines: [ev.note || ''].filter(Boolean), action: '', checkable: false
   }));
   (c.upcoming||[]).forEach((ev, i) => rows.push({
