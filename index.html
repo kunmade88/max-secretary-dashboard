@@ -276,12 +276,16 @@
   /* very short slots (e.g. 4x2 widget) */
   body.widget.tiny .alert{display:flex;margin:0 0 3px;padding:2px 6px;font-size:9px}
   body.widget.tiny .top{margin-bottom:2px}
-  body.widget.tiny .daybar{padding:2px 6px 3px;margin-bottom:2px}
+  body.widget.tiny .daybar{padding:2px 6px 3px;margin-bottom:2px;display:flex;flex-wrap:wrap;
+    align-items:center;gap:1px 6px}
+  body.widget.tiny .prow,
+  body.widget.tiny .drow{display:contents}
+  body.widget.tiny .pbar{order:9;flex:1 0 100%;height:2.5px;margin:2px 0 0}
+  body.widget.tiny .dwx{margin-left:auto}
   body.widget.tiny .plabel{font-size:7px;letter-spacing:.02em}
   body.widget.tiny .plong{display:none}
   body.widget.tiny .ppct{font-size:8px}
   body.widget.tiny .ppct .psign{font-size:7px}
-  body.widget.tiny .pbar{height:2.5px;margin-top:2px}
   body.widget.tiny .drow{margin-top:1px}
   body.widget.tiny .ddate{font-size:7px}
   body.widget.tiny .ddate .dbig{font-size:8px}
