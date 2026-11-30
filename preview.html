@@ -1,22 +1,19 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>preview</title><style>
   body{margin:0;background:#6b6b6b;font-family:sans-serif}
-  .row{display:flex;gap:16px;padding:16px;align-items:flex-start;flex-wrap:wrap}
+  .row{display:flex;gap:18px;padding:14px;align-items:flex-start}
   .box{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.3)}
-  .lab{color:#fff;font:700 12px sans-serif;padding:4px 2px}
-  iframe{border:0;display:block;background:#F3EEE6}
-  .zoom{width:880px;height:920px;overflow:hidden;position:relative;background:#fff}
-  .zoom iframe{position:absolute;top:0;left:0;width:400px;height:460px;
-    transform:scale(2.2);transform-origin:top left}
+  .lab{color:#fff;font:700 12px sans-serif;padding:3px 2px}
+  .phone{width:300px;height:645px;overflow:hidden;position:relative}
+  .phone iframe{position:absolute;top:0;left:0;width:400px;height:860px;
+    transform:scale(.75);transform-origin:top left}
 </style></head><body>
 <div class="row">
-  <div><div class="lab">mobile 400x860</div>
-    <div class="box"><iframe src="index.html?p=7" width="400" height="860"></iframe></div></div>
+  <div><div class="lab">mobile 400x860 (75%)</div>
+    <div class="box phone"><iframe src="index.html?p=8" width="400" height="860"></iframe></div></div>
   <div><div class="lab">widget 4x4 320x320</div>
-    <div class="box"><iframe src="index.html?widget=1&p=7" width="320" height="320"></iframe></div></div>
+    <div class="box"><iframe src="index.html?widget=1&p=8" width="320" height="320"></iframe></div></div>
   <div><div class="lab">widget 4x2 320x160</div>
-    <div class="box"><iframe src="index.html?widget=1&p=7" width="320" height="160"></iframe></div></div>
-  <div><div class="lab">zoom 2.2x</div>
-    <div class="box zoom"><iframe src="index.html?full=1&p=7" width="400" height="460"></iframe></div></div>
+    <div class="box"><iframe src="index.html?widget=1&p=8" width="320" height="160"></iframe></div></div>
 </div>
 </body></html>
