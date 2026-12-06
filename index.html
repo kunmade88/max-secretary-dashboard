@@ -872,7 +872,8 @@ function renderSheet(){
     document.getElementById('sheetDetail').textContent = m.detail || '';
   }
   const rows = document.getElementById('sheetRows');
-  const list = m.isPremium ? premiumRows()
+  const list = m.isPremium
+    ? premiumRows().map(e => (e.kind === 'sec' || e.kind === 'empty') ? e : rowModel(e.kind, e.it))
     : (m.isCal ? calendarRows()
     : itemsOf(m.id).map(e => e.kind === 'sec' ? e : rowModel(e.kind, e.it)));
   if (!list.length) {
