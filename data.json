@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-19 05:51 KST",
+  "updated_at": "2026-12-19 05:58 KST",
   "user_name": "쿤",
   "assistant_name": "맥스",
   "greeting": "담당 5명이 일하고 있어요",
@@ -8,17 +8,17 @@
     "date": "2026-12-19",
     "condition": "대체로 맑음",
     "emoji": "🌤️",
-    "now_c": -4,
-    "feels_like_c": -5,
+    "now_c": -5,
+    "feels_like_c": -6,
     "high_c": 1,
     "low_c": -5,
     "precip_chance": 0,
     "precip_label": "비·눈 없음",
     "air": "좋음",
     "air_pm25": "좋음",
-    "air_pm10_value": 16.0,
-    "air_pm25_value": 15.0,
-    "observed_at": "2026-12-19 05:51 KST",
+    "air_pm10_value": 23.0,
+    "air_pm25_value": 11.0,
+    "observed_at": "2026-12-19 05:58 KST",
     "source": "Apple Weather · AirKorea(한국환경공단)"
   },
   "room_hotspots": [
@@ -89,7 +89,7 @@
     "connected": true,
     "calendar_name": "업무",
     "account_label": "qoqo… 업무 캘린더",
-    "checked_at": "2026-12-19 05:51 KST",
+    "checked_at": "2026-12-19 05:58 KST",
     "status": "오늘 일정 1건",
     "detail": "구글 캘린더 8개에서 매일 반복되는 루틴(디팰·KPI 지연 체크·점심시간)은 빼고, 오늘·내일·이번 주 일정만 보여 드려요.",
     "today": [
