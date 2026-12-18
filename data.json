@@ -1,24 +1,24 @@
 {
-  "updated_at": "2026-12-18 22:58 KST",
+  "updated_at": "2026-12-19 00:58 KST",
   "user_name": "쿤",
   "assistant_name": "맥스",
   "greeting": "담당 5명이 일하고 있어요",
   "weather": {
     "place": "서울",
-    "date": "2026-12-18",
-    "condition": "흐림",
-    "emoji": "☁️",
+    "date": "2026-12-19",
+    "condition": "구름 많음",
+    "emoji": "⛅",
     "now_c": -3,
     "feels_like_c": -5,
-    "high_c": 4,
-    "low_c": -3,
+    "high_c": 1,
+    "low_c": -5,
     "precip_chance": 0,
     "precip_label": "비·눈 없음",
     "air": "좋음",
     "air_pm25": "보통",
-    "air_pm10_value": 30.0,
-    "air_pm25_value": 23.0,
-    "observed_at": "2026-12-18 22:58 KST",
+    "air_pm10_value": 25.0,
+    "air_pm25_value": 16.0,
+    "observed_at": "2026-12-19 00:58 KST",
     "source": "Apple Weather · AirKorea(한국환경공단)"
   },
   "room_hotspots": [
@@ -42,11 +42,11 @@
       "emoji": "🗓️",
       "short": "일정",
       "status": "일정 체크 가동 중",
-      "count": "15",
+      "count": "12",
       "tone": "rose",
       "alert": false,
       "title": "일정·캘린더 담당",
-      "detail": "업무·미팅·중요 캘린더 8개에서 반복 루틴을 빼고 오늘 4건·예정 11건을 챙겨요."
+      "detail": "업무·미팅·중요 캘린더 8개에서 반복 루틴을 빼고 오늘 1건·예정 11건을 챙겨요."
     },
     {
       "id": "parcel",
@@ -89,48 +89,19 @@
     "connected": true,
     "calendar_name": "업무",
     "account_label": "qoqo… 업무 캘린더",
-    "checked_at": "2026-12-18 22:58 KST",
-    "status": "오늘 일정 4건",
+    "checked_at": "2026-12-19 00:58 KST",
+    "status": "오늘 일정 1건",
     "detail": "구글 캘린더 8개에서 매일 반복되는 루틴(디팰·KPI 지연 체크·점심시간)은 빼고, 오늘·내일·이번 주 일정만 보여 드려요.",
     "today": [
-      {
-        "id": "cal-20261218-38",
-        "title": "본부장님연차",
-        "date": "12/18(금)",
-        "time": "종일",
-        "note": ""
-      },
-      {
-        "id": "cal-20261218-39b",
-        "title": "찬희오후반차",
-        "date": "12/18(금)",
-        "time": "종일",
-        "note": ""
-      },
-      {
-        "id": "cal-20261218-40",
-        "title": "하늘연차",
-        "date": "12/18(금)",
-        "time": "종일",
-        "note": ""
-      },
-      {
-        "id": "cal-20261218-40b",
-        "title": "전략기획팀 미팅",
-        "date": "12/18(금)",
-        "time": "14:30~15:00",
-        "note": "",
-        "state": "done"
-      }
-    ],
-    "upcoming": [
       {
         "id": "cal-20261219-41",
         "title": "코손1기 모임",
         "date": "12/19(토)",
         "time": "13:30~18:00",
         "note": ""
-      },
+      }
+    ],
+    "upcoming": [
       {
         "id": "cal-20261221-42",
         "title": "성민연차",
@@ -198,6 +169,13 @@
         "id": "cal-20261225-48",
         "title": "크리스마스",
         "date": "12/25(금)",
+        "time": "종일",
+        "note": ""
+      },
+      {
+        "id": "cal-20261226-49",
+        "title": "연말모임",
+        "date": "12/26(토)",
         "time": "종일",
         "note": ""
       }
