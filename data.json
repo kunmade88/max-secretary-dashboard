@@ -1,15 +1,15 @@
 {
-  "updated_at": "2026-12-18 14:58 KST",
+  "updated_at": "2026-12-18 16:58 KST",
   "user_name": "쿤",
   "assistant_name": "맥스",
   "greeting": "담당 5명이 일하고 있어요",
   "weather": {
     "place": "서울",
     "date": "2026-12-18",
-    "condition": "흐림",
-    "emoji": "☁️",
-    "now_c": 3,
-    "feels_like_c": -2,
+    "condition": "맑음",
+    "emoji": "☀️",
+    "now_c": 2,
+    "feels_like_c": -1,
     "high_c": 4,
     "low_c": -2,
     "precip_chance": 0,
@@ -17,8 +17,8 @@
     "air": "보통",
     "air_pm25": "보통",
     "air_pm10_value": 31.0,
-    "air_pm25_value": 25.0,
-    "observed_at": "2026-12-18 14:58 KST",
+    "air_pm25_value": 23.0,
+    "observed_at": "2026-12-18 16:58 KST",
     "source": "Apple Weather · AirKorea(한국환경공단)"
   },
   "room_hotspots": [
@@ -42,11 +42,11 @@
       "emoji": "🗓️",
       "short": "일정",
       "status": "일정 체크 가동 중",
-      "count": "14",
+      "count": "15",
       "tone": "rose",
       "alert": false,
       "title": "일정·캘린더 담당",
-      "detail": "업무·미팅·중요 캘린더 8개에서 반복 루틴을 빼고 오늘 4건·예정 10건을 챙겨요."
+      "detail": "업무·미팅·중요 캘린더 8개에서 반복 루틴을 빼고 오늘 4건·예정 11건을 챙겨요."
     },
     {
       "id": "parcel",
@@ -89,7 +89,7 @@
     "connected": true,
     "calendar_name": "업무",
     "account_label": "qoqo… 업무 캘린더",
-    "checked_at": "2026-12-18 14:58 KST",
+    "checked_at": "2026-12-18 16:58 KST",
     "status": "오늘 일정 4건",
     "detail": "구글 캘린더 8개에서 매일 반복되는 루틴(디팰·KPI 지연 체크·점심시간)은 빼고, 오늘·내일·이번 주 일정만 보여 드려요.",
     "today": [
@@ -119,7 +119,8 @@
         "title": "전략기획팀 미팅",
         "date": "12/18(금)",
         "time": "14:30~15:00",
-        "note": ""
+        "note": "",
+        "state": "done"
       }
     ],
     "upcoming": [
@@ -135,6 +136,13 @@
         "title": "성민연차",
         "date": "12/21(월)",
         "time": "종일",
+        "note": ""
+      },
+      {
+        "id": "cal-20261221-42b",
+        "title": "CRM 테크 최병윤 과장님 미팅",
+        "date": "12/21(월)",
+        "time": "10:30~11:00",
         "note": ""
       },
       {
