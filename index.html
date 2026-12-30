@@ -135,6 +135,46 @@
   .br-row.ok .br-badge{background:var(--st-ok-bg);color:var(--st-ok);border:1px solid var(--st-ok-bd)}
   .br-chev{flex:none;font-size:15px;font-weight:800;color:#B7AB96;line-height:1}
 
+  /* 브리핑 줄 우측 끝 × 제외 버튼 · 되돌리기 · 제외한 항목 접이식 복구 */
+  .br-wrap{position:relative;display:block;width:100%}
+  .br-row.has-x{padding-right:38px}
+  .br-x{position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;
+    color:#B7AB96;font:inherit;font-size:16px;font-weight:700;line-height:1;
+    display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .br-x:active{background:#F1ECE2;color:#6E6455}
+  .br-empty{display:flex;align-items:center;gap:8px;border:1px dashed #E3D8C5;background:#FAF7F1;
+    border-radius:13px;padding:8px 9px 8px 10px}
+  .br-empty .br-txt b{color:#7E776A;font-weight:700}
+  .br-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;
+    background:#FFF3E0;border:1px solid #F3DDB8;border-radius:11px;padding:6px 8px 6px 11px;
+    font-size:11.5px;font-weight:700;color:#7A5A2B;letter-spacing:-.01em}
+  .br-undo[hidden],.br-dm[hidden]{display:none}
+  .br-undo button{flex:none;border:1px solid #E7C88F;background:#fff;color:#7A5A2B;
+    font:inherit;font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 10px;cursor:pointer}
+  .br-undo button:active{background:#FBEBCF}
+  .br-dm{margin-top:8px;border-top:1px dashed #EADFCB;padding-top:6px}
+  .br-dm-toggle{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;
+    border:0;background:transparent;color:#9A8E7B;font:inherit;font-size:11.5px;font-weight:700;
+    letter-spacing:-.01em;padding:4px;cursor:pointer;border-radius:9px}
+  .br-dm-toggle:active{background:#F5EEE1}
+  .br-dm-toggle b{font-weight:900;color:#8A7A61}
+  .br-dm-ar{display:inline-block;font-size:10px;transition:transform .15s ease}
+  .br-dm.open .br-dm-ar{transform:rotate(180deg)}
+  .br-dm-list{display:none;flex-direction:column;gap:5px;margin-top:5px}
+  .br-dm.open .br-dm-list{display:flex}
+  .br-dm-item{display:flex;align-items:center;gap:8px;background:#FAF7F1;border:1px solid #EEE6D8;
+    border-radius:11px;padding:5px 6px 5px 10px}
+  .br-dm-t{min-width:0;flex:1;font-size:11.5px;font-weight:700;color:#6E6455;letter-spacing:-.02em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .br-dm-t i{font-style:normal;font-weight:700;color:#9A8E7B;font-size:10px;margin-left:5px}
+  .br-dm-rest{flex:none;border:1px solid #E0D3BC;background:#fff;color:#6E6455;font:inherit;
+    font-size:11px;font-weight:800;border-radius:999px;padding:4px 10px;cursor:pointer}
+  .br-dm-rest:active{background:#F1ECE2}
+  .br-dm-all{align-self:flex-end;border:0;background:transparent;color:#8A7A61;font:inherit;
+    font-size:11px;font-weight:800;padding:4px 6px;cursor:pointer}
+  .br-dm-all:active{opacity:.6}
+
   /* room */
   .roomstage{display:block}
   .room{position:relative;width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;
@@ -623,9 +663,9 @@
   <section class="daybar" id="daybar" aria-label="올해 진행도와 오늘 날짜·날씨">
     <div class="prow">
       <span class="plabel"><span id="dYear">2026</span><span class="plong"> YEAR PROGRESS</span></span>
-      <span class="ppct"><b id="dPct">99.668692</b><span class="psign">%</span></span>
+      <span class="ppct"><b id="dPct">99.669343</b><span class="psign">%</span></span>
     </div>
-    <div class="pbar"><i id="dBar" style="width:99.6687%"></i></div>
+    <div class="pbar"><i id="dBar" style="width:99.6693%"></i></div>
     <div class="drow">
       <span class="ddate">
         <span class="dbig"><span class="dlong" id="dLong">12월 30일</span><span class="dshort" id="dShort">12/30</span></span>
@@ -642,6 +682,11 @@
       <span class="brief-date" id="briefDate"></span>
     </div>
     <div class="brief-list" id="briefList"></div>
+    <div class="br-undo" id="briefUndo" hidden><span>제외했어요</span><button type="button" id="briefUndoBtn" data-bru="undo">되돌리기</button></div>
+    <div class="br-dm" id="briefDm" hidden>
+      <button class="br-dm-toggle" type="button" id="briefDmToggle" aria-expanded="false"><span>제외한 항목 <b id="briefDmN">0</b>건 보기</span><span class="br-dm-ar" aria-hidden="true">▾</span></button>
+      <div class="br-dm-list" id="briefDmList"></div>
+    </div>
   </section>
 
   <div class="alert" id="alert" hidden></div>
@@ -975,6 +1020,19 @@ let doneMap = {};
 try { doneMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch(e) { doneMap = {}; }
 function saveDone(){ try { localStorage.setItem(STORAGE_KEY, JSON.stringify(doneMap)); } catch(e){} }
 
+/* ☀️ 오늘 브리핑 — 사용자가 직접 제외(숨김)한 항목. 이 기기(localStorage)에만 저장 */
+const BRIEF_DISMISS_KEY = 'maxsec_dismissed_brief_v1';
+let briefDismissed = {};
+try {
+  const rawBrief = JSON.parse(localStorage.getItem(BRIEF_DISMISS_KEY) || '{}');
+  if (Array.isArray(rawBrief)) rawBrief.forEach(k => { if (k) briefDismissed[String(k)] = {at: 0}; });
+  else if (rawBrief && typeof rawBrief === 'object') Object.keys(rawBrief).forEach(k => { briefDismissed[k] = rawBrief[k] || {}; });
+} catch(e) { briefDismissed = {}; }
+function saveBriefDismissed(){ try { localStorage.setItem(BRIEF_DISMISS_KEY, JSON.stringify(briefDismissed)); } catch(e){} }
+function isBriefDismissed(key){ return !!key && Object.prototype.hasOwnProperty.call(briefDismissed, key); }
+function briefUrgentKey(u){ return 'urgent:' + ((u && u.id) || (u && u.title) || ''); }
+function activeUrgent(){ return (DATA.urgent || []).filter(u => !isBriefDismissed(briefUrgentKey(u))); }
+
 /* header */
 const gEl = document.getElementById('greeting');
 if (gEl) gEl.textContent = (DATA.user_name ? DATA.user_name + '님 · ' : '') + (DATA.greeting || '담당들이 일하고 있어요');
@@ -1207,12 +1265,13 @@ function renderWidgets(){
     sub: p.schedule + ' 새 글 확인', cnt: String(p.count), empty: p.count === 0});
 
   const chief = byId.chief;
-  const urg = DATA.urgent || [];
+  const urgAll = DATA.urgent || [];
+  const urg = activeUrgent();
   const chiefN = shownCount('chief');
   cards.push({id: 'chief', tone: 'blue', sprite: chief ? chief.sprite : '', emoji: '🧑‍💼', title: chief ? chief.short : '총괄·메일',
     status: chief ? chief.status : '메일 감시 가동 중',
     sub: urg.length ? (urg.map(u => u.tag || '확인').filter(Boolean).slice(0, 2).join(' · ') + ' ' + urg.length + '건') : '급한 확인 없음',
-    cnt: chief ? chief.count : '', empty: chiefN === 0});
+    cnt: (urg.length !== urgAll.length) ? (urg.length ? String(urg.length) : '') : (chief ? chief.count : ''), empty: chiefN === 0});
 
   const plan = byId.plan;
   const projN = (DATA.projects || []).filter(x => x.id !== 'p-sub').length;
@@ -1426,8 +1485,8 @@ function bubblePlans(){
   const now = new Date();
   const out = {};
 
-  /* 총괄 — 급한 확인(urgent) */
-  const urg = DATA.urgent || [];
+  /* 총괄 — 급한 확인(urgent) · 오늘 브리핑에서 제외한 항목은 뺀다 */
+  const urg = activeUrgent();
   if (urg.length) {
     const high = urg.some(u => u.level === 'high');
     const tags = [];
@@ -1543,6 +1602,10 @@ renderBubbles();
 
 /* ☀️ 오늘 브리핑 — 첫 화면 최상단: 긴급 → 마감 임박 → 오늘 일정 → 진행 중 택배 */
 let briefActs = [];
+let briefIndex = [];
+let briefDmOpen = false;
+let briefLastDismissed = null;
+let briefUndoTimer = null;
 function briefItems(){
   const now = new Date();
   const out = [];
@@ -1552,7 +1615,7 @@ function briefItems(){
     (b.level === 'high' ? 1 : 0) - (a.level === 'high' ? 1 : 0));
   urg.forEach(u => {
     const high = u.level === 'high';
-    out.push({tone: 'urgent', soft: !high,
+    out.push({key: briefUrgentKey(u), tone: 'urgent', soft: !high,
       icon: high ? '⚡' : '📌',
       title: u.title || '확인 필요',
       sub: [u.tag, u.action || u.desc].filter(Boolean).join(' · '),
@@ -1566,7 +1629,7 @@ function briefItems(){
     if (it.state === 'paid' || !it.due) return;
     const d = isoDayDiff(it.due);
     if (d == null || d > 3) return;
-    dl.push({d: d, icon: '🏠', title: b.label + ' ' + it.name + ' 입금',
+    dl.push({d: d, key: 'due:settlement:' + it.id + ':' + it.due, icon: '🏠', title: b.label + ' ' + it.name + ' 입금',
       sub: [wonText(it.amount, it.approx), it.memo].filter(Boolean).join(' · '),
       badge: d < 0 ? '기한 지남' : 'D-' + d,
       act: {sheet: 'apt', tab: 'settle', bld: b.id, row: it.id}});
@@ -1575,7 +1638,7 @@ function briefItems(){
     if (!pr.due) return;
     const d = isoDayDiff(pr.due);
     if (d == null || d > 3) return;
-    dl.push({d: d, icon: pr.icon || '📁', title: pr.title || '프로젝트',
+    dl.push({d: d, key: 'due:projects:' + pr.id + ':' + pr.due, icon: pr.icon || '📁', title: pr.title || '프로젝트',
       sub: [pr.status, pr.detail].filter(Boolean).join(' · '),
       badge: d < 0 ? '기한 지남' : 'D-' + d,
       act: {sheet: ownerOf(pr, 'projects'), row: pr.id}});
@@ -1584,13 +1647,13 @@ function briefItems(){
     const raw = dd && dd.due;
     const d = isoDayDiff(raw) != null ? isoDayDiff(raw) : daysFromToday(raw);
     if (d == null || d > 3) return;
-    dl.push({d: d, icon: dd.icon || '⏰', title: dd.title || '기한',
+    dl.push({d: d, key: 'due:deadlines:' + (dd.id || dd.title || '') + ':' + dd.due, icon: dd.icon || '⏰', title: dd.title || '기한',
       sub: [dd.memo, dd.desc].filter(Boolean).join(' · '),
       badge: d < 0 ? '기한 지남' : 'D-' + d,
       act: dd.act || {sheet: dd.owner || ownerOf(dd, 'urgent'), row: dd.id}});
   });
   dl.sort((a, b) => a.d - b.d);
-  dl.forEach(x => out.push({tone: 'warn', icon: x.icon, title: x.title, sub: x.sub,
+  dl.forEach(x => out.push({key: x.key, tone: 'warn', icon: x.icon, title: x.title, sub: x.sub,
     badge: x.badge, act: x.act}));
 
   /* 3) 오늘 일정 — calendar.today 남은 일정, 정상 초록 */
@@ -1607,7 +1670,7 @@ function briefItems(){
   todayList.forEach((ev, i) => {
     const tm = String(ev.time || '').trim();
     const badge = tm && tm !== '종일' ? tm.split('~')[0].trim() : (tm || '오늘');
-    out.push({tone: 'ok', icon: '🗓️', title: ev.title || '일정',
+    out.push({key: 'cal:' + (ev.date || todayStr) + ':' + (ev.id || ((ev.time || '') + ':' + (ev.title || ''))), tone: 'ok', icon: '🗓️', title: ev.title || '일정',
       sub: ['오늘 일정', ev.note].filter(Boolean).join(' · '),
       badge: badge,
       act: {sheet: 'cal', row: ev.id || ('cal-t' + i)}});
@@ -1622,7 +1685,7 @@ function briefItems(){
     });
     const p = sorted[0];
     const eta = mdShort(p.eta);
-    out.push({tone: 'ok', icon: '📦',
+    out.push({key: 'parcel:' + p.id, tone: 'ok', icon: '📦',
       title: '진행 중 택배 ' + actives.length + '건 · ' + (p.title || '배송'),
       sub: [p.badge || p.status, p.carrier,
         p.eta ? '도착 ' + String(p.eta).slice(5).replace('-', '/') : ''].filter(Boolean).join(' · '),
@@ -1637,19 +1700,113 @@ function renderBrief(){
   const now = new Date();
   const dateEl = document.getElementById('briefDate');
   if (dateEl) dateEl.textContent = (now.getMonth() + 1) + '/' + now.getDate() + ' (' + WD[now.getDay()] + ')';
-  const list = briefItems();
-  briefActs = list.map(x => x.act || null);
-  box.innerHTML = list.map((it, i) => {
-    const cls = 'br-row ' + it.tone + (it.soft ? ' soft' : '') + (it.none ? ' none' : '');
-    const inner = '<span class="br-ic" aria-hidden="true">' + (it.icon || '•') + '</span>' +
-      '<span class="br-txt"><b>' + escHtml(it.title) + '</b>' +
-        (it.sub ? '<i>' + escHtml(it.sub) + '</i>' : '') + '</span>' +
-      (it.badge ? '<span class="br-badge">' + escHtml(it.badge) + '</span>' : '') +
-      (it.none ? '' : '<span class="br-chev" aria-hidden="true">›</span>');
-    if (it.none) return '<div class="' + cls + '">' + inner + '</div>';
-    const aria = [it.title, it.sub, it.badge].filter(Boolean).join(' — ');
-    return '<button class="' + cls + '" type="button" data-br="' + i + '" aria-label="' + escHtml(aria) + '">' + inner + '</button>';
-  }).join('');
+  const all = briefItems();
+
+  /* 지금 브리핑에 있는 항목만 제외 기록으로 인정 — 사라진 항목의 기록은 정리 */
+  const live = {};
+  all.forEach(it => { if (it.key) live[it.key] = it; });
+  let pruned = false;
+  Object.keys(briefDismissed).forEach(k => { if (!live[k]) { delete briefDismissed[k]; pruned = true; } });
+  if (pruned) saveBriefDismissed();
+
+  const visible = all.filter(it => !it.key || !isBriefDismissed(it.key));
+  const hidden = all.filter(it => it.key && isBriefDismissed(it.key));
+  const realVisible = visible.filter(it => !it.none);
+
+  briefIndex = [];
+  let rows = '';
+  if (!realVisible.length && hidden.length) {
+    rows = '<div class="br-empty"><span class="br-ic" aria-hidden="true">☀️</span>' +
+      '<span class="br-txt"><b>보여 줄 브리핑 항목이 없어요</b></span></div>';
+  } else {
+    rows = visible.map(it => {
+      const cls = 'br-row ' + it.tone + (it.soft ? ' soft' : '') + (it.none ? ' none' : '');
+      const inner = '<span class="br-ic" aria-hidden="true">' + (it.icon || '•') + '</span>' +
+        '<span class="br-txt"><b>' + escHtml(it.title) + '</b>' +
+          (it.sub ? '<i>' + escHtml(it.sub) + '</i>' : '') + '</span>' +
+        (it.badge ? '<span class="br-badge">' + escHtml(it.badge) + '</span>' : '') +
+        (it.none ? '' : '<span class="br-chev" aria-hidden="true">›</span>');
+      if (it.none) return '<div class="' + cls + '">' + inner + '</div>';
+      const i = briefIndex.length;
+      briefIndex.push(it);
+      const aria = [it.title, it.sub, it.badge].filter(Boolean).join(' — ');
+      return '<div class="br-wrap">' +
+        '<button class="' + cls + ' has-x" type="button" data-br="' + i + '" aria-label="' + escHtml(aria) + '">' + inner + '</button>' +
+        '<button class="br-x" type="button" data-brx="' + i + '" aria-label="' + escHtml((it.title || '항목') + ' 제외') + '" title="브리핑에서 제외">×</button>' +
+      '</div>';
+    }).join('');
+  }
+  box.innerHTML = rows;
+  briefActs = briefIndex.map(x => x.act || null);
+
+  const undoEl = document.getElementById('briefUndo');
+  if (undoEl) undoEl.hidden = !(briefLastDismissed && isBriefDismissed(briefLastDismissed) && live[briefLastDismissed]);
+
+  const dmEl = document.getElementById('briefDm');
+  if (dmEl) {
+    dmEl.hidden = !hidden.length;
+    if (!hidden.length) briefDmOpen = false;
+    const open = briefDmOpen && hidden.length > 0;
+    dmEl.classList.toggle('open', open);
+    const tgl = document.getElementById('briefDmToggle');
+    if (tgl) tgl.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const nEl = document.getElementById('briefDmN');
+    if (nEl) nEl.textContent = String(hidden.length);
+    const listEl = document.getElementById('briefDmList');
+    if (listEl) listEl.innerHTML = hidden.length ? (
+      hidden.map(it => '<div class="br-dm-item">' +
+        '<span class="br-dm-t">' + escHtml(it.title || '항목') + (it.badge ? '<i>' + escHtml(it.badge) + '</i>' : '') + '</span>' +
+        '<button class="br-dm-rest" type="button" data-brr="' + escHtml(it.key) + '" aria-label="' + escHtml((it.title || '항목') + ' 복구') + '">복구</button>' +
+      '</div>').join('') +
+      '<button class="br-dm-all" type="button" data-brr="__all__">전체 복구</button>'
+    ) : '';
+  }
+}
+/* 오늘 브리핑에서 항목 제외(숨김)·복구 */
+function briefChiefSync(){ renderBubbles(); renderWidgets(); }
+function showBriefUndo(){
+  const el = document.getElementById('briefUndo');
+  if (!el) return;
+  el.hidden = false;
+  if (briefUndoTimer) clearTimeout(briefUndoTimer);
+  briefUndoTimer = setTimeout(function(){ hideBriefUndo(); }, 6000);
+}
+function hideBriefUndo(){
+  if (briefUndoTimer) { clearTimeout(briefUndoTimer); briefUndoTimer = null; }
+  briefLastDismissed = null;
+  const el = document.getElementById('briefUndo');
+  if (el) el.hidden = true;
+}
+function dismissBrief(i){
+  const it = briefIndex[i];
+  if (!it || !it.key) return;
+  briefDismissed[it.key] = {at: Date.now()};
+  briefLastDismissed = it.key;
+  saveBriefDismissed();
+  renderBrief();
+  briefChiefSync();
+  showBriefUndo();
+}
+function restoreBrief(key){
+  if (!key || !isBriefDismissed(key)) return;
+  delete briefDismissed[key];
+  if (briefLastDismissed === key) briefLastDismissed = null;
+  saveBriefDismissed();
+  renderBrief();
+  briefChiefSync();
+}
+function restoreAllBrief(){
+  Object.keys(briefDismissed).forEach(k => { delete briefDismissed[k]; });
+  briefDmOpen = false;
+  hideBriefUndo();
+  saveBriefDismissed();
+  renderBrief();
+  briefChiefSync();
+}
+function undoBrief(){
+  const k = briefLastDismissed;
+  hideBriefUndo();
+  if (k) restoreBrief(k);
 }
 renderBrief();
 
@@ -1882,6 +2039,19 @@ function closeSheet(){
 }
 
 document.addEventListener('click', ev => {
+  const brx = ev.target.closest('[data-brx]');
+  if (brx) { ev.preventDefault(); ev.stopPropagation(); dismissBrief(+brx.getAttribute('data-brx')); return; }
+  const bru = ev.target.closest('[data-bru]');
+  if (bru) { ev.preventDefault(); undoBrief(); return; }
+  const brr = ev.target.closest('[data-brr]');
+  if (brr) {
+    ev.preventDefault();
+    const k = brr.getAttribute('data-brr');
+    if (k === '__all__') restoreAllBrief(); else restoreBrief(k);
+    return;
+  }
+  const brDmTgl = ev.target.closest('#briefDmToggle');
+  if (brDmTgl) { briefDmOpen = !briefDmOpen; renderBrief(); return; }
   const btab = ev.target.closest('[data-btab]');
   if (btab) { aptTab = btab.getAttribute('data-btab'); aptHi = null; renderSheet(); return; }
   const stTab = ev.target.closest('#stTabs [data-bld]');
