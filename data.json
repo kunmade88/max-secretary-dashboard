@@ -1,22 +1,22 @@
 {
-  "updated_at": "2026-12-30 22:24 KST",
+  "updated_at": "2026-12-31 00:24 KST",
   "user_name": "쿤",
   "assistant_name": "맥스",
   "greeting": "담당 5명이 일하고 있어요",
   "weather": {
     "place": "서울",
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "condition": "Mostly Clear",
     "emoji": "☁️",
-    "now_c": 1,
-    "feels_like_c": 1,
-    "high_c": 5,
-    "low_c": -5,
-    "precip_chance": 0,
+    "now_c": 0,
+    "feels_like_c": 0,
+    "high_c": 3,
+    "low_c": -9,
+    "precip_chance": 63,
     "precip_label": "비·눈 없음",
     "air": "보통",
     "air_pm25": "보통",
-    "air_pm10_value": 42.0,
+    "air_pm10_value": 40.0,
     "air_pm25_value": 29.0,
     "observed_at": "2026-12-30 20:24 KST",
     "source": "Apple Weather · AirKorea(한국환경공단)"
@@ -41,12 +41,12 @@
       "y": 34.0,
       "emoji": "🗓️",
       "short": "일정",
-      "status": "오늘 1건 · 예정 9건",
-      "count": "1",
+      "status": "오늘 3건 · 예정 8건",
+      "count": "3",
       "tone": "rose",
       "alert": false,
       "title": "일정·캘린더 담당",
-      "detail": "오늘 경제공부(22:00) · 다음 주 일정 3건 추가"
+      "detail": "오늘 하나은행 대출 실행 예정일 · 전사휴무 · 섣달 그믐날"
     },
     {
       "id": "parcel",
@@ -94,19 +94,10 @@
     "detail": "구글 캘린더 10개에서 매일 반복되는 루틴(디팰·KPI 지연 체크·점심시간)과 휴무일 공부 루틴은 빼고, 오늘·내일·이번 주 일정만 보여 드려요.",
     "today": [
       {
-        "date": "2026-12-30",
-        "when": "12/30(수) 22:00~23:00",
-        "time": "22:00~23:00",
-        "title": "경제공부",
-        "state": "upcoming"
-      }
-    ],
-    "upcoming": [
-      {
         "date": "2026-12-31",
         "when": "12/31(목) 종일",
         "time": "종일",
-        "title": "섣달 그믐날",
+        "title": "🏦 하나은행 대출 실행 예정일",
         "state": "upcoming"
       },
       {
@@ -120,9 +111,11 @@
         "date": "2026-12-31",
         "when": "12/31(목) 종일",
         "time": "종일",
-        "title": "🏦 하나은행 대출 실행 예정일",
+        "title": "섣달 그믐날",
         "state": "upcoming"
-      },
+      }
+    ],
+    "upcoming": [
       {
         "date": "2027-01-01",
         "when": "01/01(금) 종일",
@@ -170,6 +163,13 @@
         "when": "01/06(수) 22:00~23:00",
         "time": "22:00~23:00",
         "title": "경제공부",
+        "state": "upcoming"
+      },
+      {
+        "date": "2027-01-07",
+        "when": "01/07(목) 22:00~23:00",
+        "time": "22:00~23:00",
+        "title": "영어공부",
         "state": "upcoming"
       }
     ]
