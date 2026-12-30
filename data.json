@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30 18:58 KST",
+  "updated_at": "2026-12-30 19:12 KST",
   "user_name": "쿤",
   "assistant_name": "맥스",
   "greeting": "담당 5명이 일하고 있어요",
@@ -117,6 +117,13 @@
         "state": "upcoming"
       },
       {
+        "date": "2026-12-31",
+        "when": "12/31(목) 종일",
+        "time": "종일",
+        "title": "🏦 하나은행 대출 실행 예정일",
+        "state": "upcoming"
+      },
+      {
         "date": "2027-01-01",
         "when": "01/01(금) 종일",
         "time": "종일",
@@ -167,6 +174,16 @@
       }
     ]
   },
+  "deadlines": [
+    {
+      "id": "hana-loan-20261231",
+      "owner": "chief",
+      "icon": "🏦",
+      "title": "하나은행 대출 실행 예정일",
+      "due": "2026-12-31",
+      "memo": "전사휴무(은행 정상 영업일) · 실행 시각·계좌 잔액 확인"
+    }
+  ],
   "urgent": [
     {
       "id": "security",
