@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootScroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ui_bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="28dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🏠 맥스 비서실"
+            android:textColor="@color/ui_text"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="홈 화면 위젯 · 로컬 알람"
+            android:textColor="@color/ui_muted"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/card_bg"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/tvSyncStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="최근 동기화: —"
+                android:textColor="@color/ui_muted"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvWeather"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="🌤 날씨 —"
+                android:textColor="@color/ui_text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvSchedule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:lineSpacingExtra="3dp"
+                android:text="↻ 지금 새로고침을 눌러 데이터를 받아 오세요."
+                android:textColor="@color/ui_text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvRealEstate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text=""
+                android:textColor="@color/ui_text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvParcel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text=""
+                android:textColor="@color/ui_text"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnRefresh"
+            style="@style/PrimaryButton"
+            android:layout_marginTop="16dp"
+            android:text="🔄 지금 새로고침" />
+
+        <Button
+            android:id="@+id/btnNotify"
+            style="@style/SecondaryButton"
+            android:text="🔔 알림 권한 허용" />
+
+        <Button
+            android:id="@+id/btnPin"
+            style="@style/SecondaryButton"
+            android:text="🏠 홈 화면에 위젯 추가하기" />
+
+        <Button
+            android:id="@+id/btnWeb"
+            style="@style/SecondaryButton"
+            android:text="🌐 맥스 비서실 웹 열기" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/card_bg"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <Switch
+                android:id="@+id/swAlarm"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="⏰ 알람 사용"
+                android:textColor="@color/ui_text"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btnTime"
+                style="@style/SecondaryButton"
+                android:text="알람 시간 08:30" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnPreset0830"
+                    style="@style/SecondaryButton"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:text="오전 08:30" />
+
+                <Button
+                    android:id="@+id/btnPreset2000"
+                    style="@style/SecondaryButton"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:text="저녁 20:00" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:lineSpacingExtra="2dp"
+                android:text="알람 시각이 지나면 오늘 일정·내일 일정·기한 있는 미입금·긴급 항목이 있을 때 하루 한 번만 알려요. 배터리 최적화 예외를 켜 두면 더 정확해요."
+                android:textColor="@color/ui_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,56 @@
+package com.kunmade.maxsecretary
+
+import android.content.Context
+import android.content.SharedPreferences
+
+object Prefs {
+    private const val FILE = "secretary_prefs"
+    private const val KEY_JSON = "cached_json"
+    private const val KEY_SYNCED_AT = "synced_at"
+    private const val KEY_SYNC_ERROR = "sync_error"
+    private const val KEY_ALARM_ENABLED = "alarm_enabled"
+    private const val KEY_ALARM_HOUR = "alarm_hour"
+    private const val KEY_ALARM_MINUTE = "alarm_minute"
+    private const val KEY_LAST_NOTIFIED = "last_notified_date"
+
+    private fun sp(ctx: Context): SharedPreferences =
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    fun cachedJson(ctx: Context): String? = sp(ctx).getString(KEY_JSON, null)
+
+    fun saveJson(ctx: Context, json: String) {
+        sp(ctx).edit()
+            .putString(KEY_JSON, json)
+            .putLong(KEY_SYNCED_AT, System.currentTimeMillis())
+            .putString(KEY_SYNC_ERROR, "")
+            .apply()
+    }
+
+    fun syncedAt(ctx: Context): Long = sp(ctx).getLong(KEY_SYNCED_AT, 0L)
+
+    fun setSyncError(ctx: Context, message: String) {
+        sp(ctx).edit().putString(KEY_SYNC_ERROR, message).apply()
+    }
+
+    fun syncError(ctx: Context): String = sp(ctx).getString(KEY_SYNC_ERROR, "") ?: ""
+
+    fun alarmEnabled(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_ALARM_ENABLED, true)
+
+    fun setAlarmEnabled(ctx: Context, enabled: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_ALARM_ENABLED, enabled).apply()
+    }
+
+    fun alarmHour(ctx: Context): Int = sp(ctx).getInt(KEY_ALARM_HOUR, 8)
+
+    fun alarmMinute(ctx: Context): Int = sp(ctx).getInt(KEY_ALARM_MINUTE, 30)
+
+    fun setAlarmTime(ctx: Context, hour: Int, minute: Int) {
+        sp(ctx).edit().putInt(KEY_ALARM_HOUR, hour).putInt(KEY_ALARM_MINUTE, minute).apply()
+    }
+
+    fun lastNotifiedDate(ctx: Context): String = sp(ctx).getString(KEY_LAST_NOTIFIED, "") ?: ""
+
+    fun setLastNotifiedDate(ctx: Context, date: String) {
+        sp(ctx).edit().putString(KEY_LAST_NOTIFIED, date).apply()
+    }
+}
