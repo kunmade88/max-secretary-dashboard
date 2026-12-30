@@ -6,11 +6,15 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.LocalDateTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 
 /**
  * Reads the public GitHub Pages dashboard data over HTTPS only.
- * 1) https://kunmade88.github.io/max-secretary-dashboard/data.json
- * 2) fallback: the inline `const DATA = {...};` JSON inside index.html
+ * 1) https://kunmade88.github.io/max-secretary-dashboard/data.json (small, primary)
+ * 2) fallback / freshness check: the inline `const DATA = {...};` JSON inside index.html
+ *    (used when data.json is missing, broken, or older than STALE_HOURS)
  * No tokens, no API keys.
  */
 object DashboardRepository {
@@ -18,13 +22,39 @@ object DashboardRepository {
     const val WEB_URL = BASE
     private const val DATA_URL = BASE + "data.json"
     private const val INDEX_URL = BASE + "index.html"
+    private const val STALE_HOURS = 3L
+    private val UPDATED_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
-    fun fetch(): JSONObject? {
+    fun fetch(now: ZonedDateTime = ZonedDateTime.now(Summary.KST)): JSONObject? {
         val stamp = System.currentTimeMillis().toString()
-        val dataText = getText("$DATA_URL?t=$stamp")
-        parseData(dataText)?.let { return it }
-        val html = getText("$INDEX_URL?t=$stamp") ?: return null
-        return extractInlineData(html)
+        val data = parseData(getText("$DATA_URL?t=$stamp"))
+        if (data != null && !isStale(data, now)) return data
+
+        val html = getText("$INDEX_URL?t=$stamp")
+        val inline = if (html != null) extractInlineData(html) else null
+        if (inline == null) return data
+        if (data == null) return inline
+        // both exist: keep whichever has the newer updated_at
+        return if (updatedAtMillis(inline) >= updatedAtMillis(data)) inline else data
+    }
+
+    private fun updatedAtMillis(obj: JSONObject?): Long {
+        val s = obj?.optString("updated_at", "")?.trim() ?: return 0L
+        if (s.length < 16) return 0L
+        return try {
+            LocalDateTime.parse(s.substring(0, 16), UPDATED_FMT)
+                .atZone(Summary.KST)
+                .toInstant()
+                .toEpochMilli()
+        } catch (e: Exception) {
+            0L
+        }
+    }
+
+    private fun isStale(data: JSONObject, now: ZonedDateTime): Boolean {
+        val updated = updatedAtMillis(data)
+        if (updated <= 0L) return true
+        return now.toInstant().toEpochMilli() - updated > STALE_HOURS * 3600L * 1000L
     }
 
     private fun parseData(text: String?): JSONObject? {
