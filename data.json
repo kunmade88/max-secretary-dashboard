@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31 06:24 KST",
+  "updated_at": "2026-12-31 07:24 KST",
   "user_name": "쿤",
   "assistant_name": "맥스",
   "greeting": "담당 5명이 일하고 있어요",
@@ -9,7 +9,7 @@
     "condition": "흐림 (오후 눈)",
     "emoji": "🌨️",
     "now_c": -1,
-    "feels_like_c": -1,
+    "feels_like_c": 0,
     "high_c": 3,
     "low_c": -9,
     "precip_chance": 67,
@@ -17,8 +17,8 @@
     "air": "보통",
     "air_pm25": "보통",
     "air_pm10_value": 33.0,
-    "air_pm25_value": 25.0,
-    "observed_at": "2026-12-31 06:24 KST",
+    "air_pm25_value": 27.0,
+    "observed_at": "2026-12-31 07:24 KST",
     "source": "Apple Weather · AirKorea(한국환경공단)"
   },
   "room_hotspots": [
