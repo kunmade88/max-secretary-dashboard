@@ -16,6 +16,10 @@
     --bg:#F3EEE6; --card:#FFFDFA; --ink:#23272F; --muted:#8A8F9C;
     --line:#EAE2D6; --blue:#4F8DF7; --amber:#E39A2B; --green:#2FA37A;
     --violet:#8A72E8; --rose:#E4698A; --red:#E0453B;
+    /* 상태 색은 딱 3가지 — 정상(ok) · 주의(warn) · 긴급(urgent) */
+    --st-ok:#2FA37A; --st-ok-bg:#E9F7F1; --st-ok-bd:#BFE6D6;
+    --st-warn:#E39A2B; --st-warn-bg:#FFF4E2; --st-warn-bd:#F3D7AC;
+    --st-urgent:#E0453B; --st-urgent-bg:#FEEBE9; --st-urgent-bd:#F7C9C3;
     --shadow:0 6px 18px rgba(74,56,32,.08);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -27,8 +31,10 @@
     font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
     line-height:1.35;
     min-height:100vh;
+    font-variant-numeric:tabular-nums;
+    font-feature-settings:"tnum" 1,"lnum" 1;
   }
-  .wrap{max-width:440px;margin:0 auto;padding:10px 12px 20px}
+  .wrap{max-width:440px;margin:0 auto;padding:10px 12px 24px}
 
   /* header */
   .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 8px}
@@ -41,7 +47,7 @@
 
   /* today: year progress + date + weather */
   .daybar{background:linear-gradient(180deg,#FFFDFA 0%,#FBF4E7 100%);border:1px solid var(--line);
-    border-radius:16px;padding:8px 12px 9px;margin:0 2px 8px;box-shadow:0 3px 10px rgba(74,56,32,.05)}
+    border-radius:16px;padding:9px 13px 10px;margin:0 2px 10px;box-shadow:0 3px 10px rgba(74,56,32,.05)}
   .prow{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
   .plabel{font-size:9.5px;font-weight:800;letter-spacing:.10em;color:#A7967C;white-space:nowrap}
   .ppct{font-size:12.5px;font-weight:800;color:#4F72C9;white-space:nowrap;
@@ -55,7 +61,7 @@
   .drow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
   .ddate{display:flex;align-items:baseline;gap:3px;font-size:10.5px;font-weight:700;color:#7B6E59;
     white-space:nowrap;min-width:0}
-  .ddate .dbig{font-size:12px;font-weight:800;color:#3A332A;letter-spacing:-.02em}
+  .ddate .dbig{font-size:13px;font-weight:800;color:#3A332A;letter-spacing:-.02em}
   .dshort{display:none}
   .dday{font-size:10px;font-weight:700;color:#8B7F6B}
   .dday b{font-size:10.5px;font-weight:800;color:#3C72D6}
@@ -80,8 +86,54 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .alert[hidden]{display:none}
   .alert b{font-weight:800}
-  .alert.b-amber{background:#FFF8EA;border-color:#F5E3C2;color:#A9711A}
+  .alert.b-amber{background:var(--st-warn-bg);border-color:var(--st-warn-bd);color:#A9711A}
   .alert .sep{color:#C98B84;font-weight:700;margin:0 1px}
+  /* 본 화면에서는 오늘 브리핑이 긴급 한 줄 알림을 대신한다(위젯 모드에서는 그대로 유지) */
+  body:not(.widget) .alert{display:none}
+
+  /* ☀️ 오늘 브리핑 — 첫 화면 최상단 핵심 카드 */
+  .brief{margin:0 2px 10px;background:linear-gradient(180deg,#FFFEFB 0%,#FFF8EC 100%);
+    border:1.5px solid #E8DAC3;border-radius:20px;padding:13px 12px 12px;
+    box-shadow:0 10px 24px rgba(74,56,32,.10), inset 0 1px 0 rgba(255,255,255,.9)}
+  .brief-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 9px}
+  .brief-ttl{display:flex;align-items:center;gap:6px;min-width:0}
+  .brief-ttl .bi{font-size:16px;line-height:1}
+  .brief-ttl b{font-size:16px;font-weight:900;letter-spacing:-.03em;color:#2B2E36}
+  .brief-date{font-size:11.5px;font-weight:800;color:#8A7A61;background:#F5EEE1;
+    border:1px solid #EDE2CF;border-radius:999px;padding:3px 8px;white-space:nowrap}
+  .brief-list{display:flex;flex-direction:column;gap:6px}
+  .br-row{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--line);
+    background:#fff;border-radius:13px;padding:8px 9px 8px 10px;
+    text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0;
+    transition:transform .12s ease, box-shadow .12s ease}
+  .br-row:active{transform:scale(.985)}
+  .br-row.urgent{background:linear-gradient(90deg,#FFF2F0 0%,#fff 80%);
+    border-color:var(--st-urgent-bd);border-left:3px solid var(--st-urgent)}
+  .br-row.warn{background:linear-gradient(90deg,#FFF8EC 0%,#fff 80%);
+    border-color:var(--st-warn-bd);border-left:3px solid var(--st-warn)}
+  .br-row.ok{background:linear-gradient(90deg,#F1FAF6 0%,#fff 80%);
+    border-color:var(--st-ok-bd);border-left:3px solid var(--st-ok)}
+  .br-row.none{background:#FAF7F1;border-color:#EEE6D8;border-left-color:#DCD2C0;cursor:default}
+  .br-ic{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;
+    font-size:14px;line-height:1;background:#F4EEE3}
+  .br-row.urgent .br-ic{background:#FDE1DE}
+  .br-row.warn .br-ic{background:#FCE9CD}
+  .br-row.ok .br-ic{background:#DCF1E7}
+  .br-row.none .br-ic{background:#F1ECE2}
+  .br-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+  .br-txt b{font-size:12.5px;font-weight:800;letter-spacing:-.02em;color:#2B2E36;line-height:1.3;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .br-txt i{font-style:normal;font-size:10px;font-weight:600;color:#8A8F9C;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .br-row.none .br-txt b{color:#7E776A;font-weight:700}
+  .br-badge{flex:none;font-size:11px;font-weight:800;border-radius:999px;padding:3px 8px;
+    white-space:nowrap;letter-spacing:-.01em;line-height:1.25}
+  .br-row.urgent .br-badge{background:var(--st-urgent);color:#fff}
+  .br-row.urgent.soft .br-badge{background:var(--st-urgent-bg);color:var(--st-urgent);
+    border:1px solid var(--st-urgent-bd)}
+  .br-row.warn .br-badge{background:var(--st-warn-bg);color:var(--st-warn);border:1px solid var(--st-warn-bd)}
+  .br-row.ok .br-badge{background:var(--st-ok-bg);color:var(--st-ok);border:1px solid var(--st-ok-bd)}
+  .br-chev{flex:none;font-size:15px;font-weight:800;color:#B7AB96;line-height:1}
 
   /* room */
   .roomstage{display:block}
@@ -136,7 +188,7 @@
     color:var(--bc,#4F8DF7);background:var(--bbg,#EEF3FF);border-radius:999px;padding:0 4px}
 
   /* team */
-  .sect{font-size:10.5px;font-weight:800;color:#A2937E;letter-spacing:.02em;margin:12px 4px 6px}
+  .sect{font-size:10.5px;font-weight:800;color:#A2937E;letter-spacing:.02em;margin:14px 4px 8px}
   .team{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .mate{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:7px;
     background:var(--card);border:1px solid var(--line);border-radius:15px;
@@ -158,7 +210,7 @@
   .avemo{font-size:20px;line-height:1}
 
   /* 통합 검색 */
-  .searchwrap{position:relative;margin:0 2px 8px;z-index:35}
+  .searchwrap{position:relative;margin:0 2px 10px;z-index:35}
   .searchbox{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);
     border-radius:14px;padding:0 10px;box-shadow:0 3px 10px rgba(74,56,32,.05)}
   .searchbox:focus-within{border-color:#BFD4F9;box-shadow:0 0 0 3px rgba(79,141,247,.10)}
@@ -196,8 +248,8 @@
     font-weight:700;padding:4px 9px;border-radius:999px;cursor:pointer}
 
   /* 🔔 놓치면 안 되는 것 — D-day 알람 위젯 */
-  .ddcard{margin:9px 0 0;background:linear-gradient(180deg,#FFF8F6 0%,#FFF1EE 100%);
-    border:1px solid #F8DAD4;border-radius:16px;padding:9px 10px;box-shadow:0 3px 10px rgba(224,69,59,.06)}
+  .ddcard{margin:12px 0 0;background:linear-gradient(180deg,#FFF8F6 0%,#FFF1EE 100%);
+    border:1px solid #F8DAD4;border-radius:16px;padding:10px 11px;box-shadow:0 3px 10px rgba(224,69,59,.06)}
   .dd-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
   .dd-head b{font-size:12px;font-weight:800;letter-spacing:-.02em;color:#7E2F28}
   .dd-head span{font-size:9.5px;font-weight:700;color:#B0807A}
@@ -211,13 +263,13 @@
     overflow:hidden;text-overflow:ellipsis;color:#3A2A28}
   .dd-txt i{display:block;font-style:normal;font-size:9px;font-weight:600;color:#9A7F7B;margin-top:1px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dd-b{flex:none;font-size:9px;font-weight:800;border-radius:999px;padding:2px 7px;white-space:nowrap;
+  .dd-b{flex:none;font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;white-space:nowrap;
     background:#F1EDE5;color:#7F7466}
-  .dd-b.today{background:#E0453B;color:#fff}
-  .dd-b.soon{background:#FFE7C2;color:#A1600F}
+  .dd-b.today{background:var(--st-urgent);color:#fff}
+  .dd-b.soon{background:var(--st-warn-bg);color:var(--st-warn)}
   .dd-b.later{background:#EAF1FD;color:#3968BF}
   .dd-b.unknown{background:#F1EDE5;color:#8A8171}
-  .dd-b.late{background:#7E2F28;color:#fff}
+  .dd-b.late{background:var(--st-urgent);color:#fff}
   .dd-more{margin-top:6px;width:100%;border:1px dashed #EBC9C3;background:transparent;border-radius:10px;
     padding:5px;font:inherit;font-size:10px;font-weight:800;color:#A4584F;cursor:pointer}
   .dd-foot{margin-top:8px;padding-top:7px;border-top:1px dashed #F0D3CD}
@@ -228,23 +280,25 @@
   .dd-note{margin:6px 1px 0;font-size:9px;font-weight:600;color:#B08C87;line-height:1.45}
 
   /* 위젯형 한눈에 — 2열 컴팩트 카드 그리드 */
-  .wgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .wg{display:flex;flex-direction:column;gap:4px;background:var(--card);border:1px solid var(--line);
-    border-radius:16px;padding:9px 10px 10px;text-align:left;cursor:pointer;
+  .wgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .wg{display:flex;flex-direction:column;gap:5px;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:11px 11px 12px;text-align:left;cursor:pointer;
     box-shadow:0 3px 10px rgba(74,56,32,.05);font:inherit;color:inherit;min-width:0;
     transition:transform .14s ease,box-shadow .14s ease}
   .wg:active{transform:scale(.975);box-shadow:0 1px 6px rgba(74,56,32,.08)}
   .wg-top{display:flex;align-items:center;gap:6px}
   .wg-top .ava{width:28px;height:28px;border-radius:9px;font-size:14px}
   .wg-top .ava img{width:23px;height:23px}
-  .wg-cnt{margin-left:auto;font-size:9px;font-weight:800;color:#9A8E7C;background:#F7F1E7;
-    border-radius:6px;padding:1px 5px}
-  .wg b.wg-t{font-size:12px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;
+  .wg-cnt{margin-left:auto;font-size:10px;font-weight:800;color:#9A8E7C;background:#F7F1E7;
+    border-radius:6px;padding:1.5px 6px}
+  .wg b.wg-t{font-size:13px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;
     text-overflow:ellipsis}
-  .wg i.wg-s{font-style:normal;font-size:10px;font-weight:700;color:#4B505B;white-space:nowrap;
+  .wg i.wg-s{font-style:normal;font-size:10.5px;font-weight:700;color:#4B505B;white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis}
-  .wg span.wg-sub{font-size:9px;font-weight:600;color:var(--muted);white-space:nowrap;
+  .wg span.wg-sub{font-size:9.5px;font-weight:600;color:var(--muted);white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis}
+  .wempty{grid-column:1/-1;padding:14px 10px;text-align:center;font-size:11px;font-weight:700;
+    color:#8A8171;background:var(--card);border:1px dashed var(--line);border-radius:14px}
   .wg.apt{background:linear-gradient(180deg,#F7FBF8 0%,#ECF6F0 100%);border-color:#D9EAE0}
   .wg.apt i.wg-s{color:#22543F}
   .wg.apt span.wg-sub{color:#6E8F80}
@@ -280,23 +334,23 @@
   .st-stat i{display:block;font-style:normal;font-size:9px;font-weight:800;color:#6E8F80}
   .st-stat b{display:block;margin-top:1px;font-size:11px;font-weight:800;color:#1E3D30;
     font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
-  .st-stat.unpaid b{color:#B05E12}
+  .st-stat.unpaid b{color:var(--st-warn)}
   .st-items{display:flex;flex-direction:column;gap:5px;margin-top:9px}
   .st-item{display:grid;grid-template-columns:20px 1fr auto;gap:7px;align-items:start;
     background:#FBF7F0;border:1px solid #EFE7DA;border-radius:11px;padding:7px 9px 7px 8px}
   .st-item.hl{background:#FFF9EC;box-shadow:0 0 0 2px #F5C26B}
   .st-ck{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
     font-size:10px;font-weight:900;line-height:1;margin-top:1px}
-  .st-item.paid .st-ck{background:#2FA37A;color:#fff}
-  .st-item.unpaid .st-ck{background:#fff;border:1.5px solid #E3B45C;color:transparent}
+  .st-item.paid .st-ck{background:var(--st-ok);color:#fff}
+  .st-item.unpaid .st-ck{background:#fff;border:1.5px solid var(--st-warn);color:transparent}
   .st-main{min-width:0}
   .st-name{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
   .st-name b{font-size:11.5px;font-weight:800;letter-spacing:-.02em;color:#243A30}
   .st-badge{font-size:8.5px;font-weight:800;padding:1.5px 5px;border-radius:999px;white-space:nowrap}
-  .st-badge.paid{background:#E1F4EA;color:#1B8A66}
-  .st-badge.unpaid{background:#FFF1DB;color:#A9711A}
+  .st-badge.paid{background:var(--st-ok-bg);color:var(--st-ok)}
+  .st-badge.unpaid{background:var(--st-warn-bg);color:var(--st-warn)}
   .st-badge.due{background:#F1EDE5;color:#8A8171}
-  .st-badge.due.due{background:#FEEBE9;color:#C0392F}
+  .st-badge.due.due{background:var(--st-urgent-bg);color:var(--st-urgent)}
   .st-memo{display:block;margin-top:2px;font-size:9.5px;font-weight:600;color:#7B9285;line-height:1.35}
   .st-note-input{width:100%;margin-top:5px;border:1px dashed #CFE0D5;background:#fff;border-radius:8px;
     padding:5px 7px;font:inherit;font-size:10px;color:#3E5C4E;outline:none}
@@ -351,9 +405,9 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tag{font-size:9px;font-weight:800;padding:2px 6px;border-radius:999px;white-space:nowrap;
     background:#EEF3FF;color:#3C72D6}
-  .tag.high{background:#FEEBE9;color:#C0392F}
-  .tag.medium{background:#FFF4E2;color:#A9711A}
-  .tag.ok{background:#E8F7F1;color:#1B8A66}
+  .tag.high{background:var(--st-urgent-bg);color:var(--st-urgent)}
+  .tag.medium{background:var(--st-warn-bg);color:var(--st-warn)}
+  .tag.ok{background:var(--st-ok-bg);color:var(--st-ok)}
   .tag.muted{background:#F1EDE5;color:#8A8171}
   .rbody{display:none;margin-top:7px;font-size:11.5px;color:#5A606B;line-height:1.5}
   .row.open .rbody{display:block}
@@ -374,7 +428,7 @@
   .rlink:active{transform:translateY(1px);box-shadow:0 2px 6px rgba(125,106,224,.24)}
   .chk{margin-top:8px;border:1px solid #DFD7C9;background:#fff;color:#4B505B;font:inherit;
     font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:9px;cursor:pointer}
-  .chk.on{background:#E8F7F1;border-color:#B9E6D6;color:#1B8A66}
+  .chk.on{background:var(--st-ok-bg);border-color:var(--st-ok-bd);color:var(--st-ok)}
   .row.done .rt{text-decoration:line-through;color:#A9A395}
   .row.done{background:#F6F3ED}
   .row.done .tag{opacity:.6}
@@ -383,7 +437,7 @@
     padding:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none;
     transition:transform .12s ease,background .12s ease,border-color .12s ease}
   .ckb:active{transform:scale(.88)}
-  .ckb.on{background:#2FA37A;border-color:#2FA37A;color:#fff}
+  .ckb.on{background:var(--st-ok);border-color:var(--st-ok);color:#fff}
   .ckb.off{border-color:transparent;background:none;cursor:default;pointer-events:none;opacity:0}
   .rd{flex:none;font-size:9.5px;font-weight:800;color:#A2937E;background:#F3EDE2;
     border-radius:6px;padding:1px 5px;white-space:nowrap;letter-spacing:-.02em}
@@ -506,7 +560,7 @@
   body.widget .room{width:auto;height:100%;aspect-ratio:16/9;flex:none;border-radius:12px;max-width:100%}
   body.widget .hint,body.widget .sect,body.widget .team,body.widget .foot,
   body.widget .prembar,body.widget .settle,body.widget .searchwrap,
-  body.widget .ddcard,body.widget .wgrid{display:none}
+  body.widget .ddcard,body.widget .wgrid,body.widget .brief{display:none}
   body.widget .lb{font-size:7.5px;padding:0 3px;margin-top:0}
   body.widget .puff,body.widget .bubbles{display:none}
   body.widget .wlist{display:grid;grid-template-columns:1fr 1fr;gap:2px 3px;flex:none;margin:4px 0 0}
@@ -582,6 +636,14 @@
     <div class="wxrow" id="wxRow" aria-label="오늘 날씨 — 기온·비눈·미세먼지"></div>
   </section>
 
+  <section class="brief" id="brief" aria-label="오늘 브리핑">
+    <div class="brief-head">
+      <div class="brief-ttl"><span class="bi" aria-hidden="true">☀️</span><b>오늘 브리핑</b></div>
+      <span class="brief-date" id="briefDate"></span>
+    </div>
+    <div class="brief-list" id="briefList"></div>
+  </section>
+
   <div class="alert" id="alert" hidden></div>
 
   <div class="roomstage" id="roomStage">
@@ -593,6 +655,11 @@
     </section>
   </div>
 
+  <div class="sect" id="sectLabel">한눈에</div>
+  <section class="wgrid" id="team" aria-label="위젯형 한눈에 보기"></section>
+
+  <ul class="wlist" id="wlist"></ul>
+
   <section class="ddcard" id="ddCard" aria-label="놓치면 안 되는 마감·알람">
     <div class="dd-head"><b>🔔 놓치면 안 되는 것</b><span id="ddCount"></span></div>
     <div class="dd-list" id="ddList"></div>
@@ -601,11 +668,6 @@
       <p class="dd-note" id="nNote">이 알림은 비서실 페이지가 열려 있을 때만 울려요. 폰이 꺼져 있어도 확실히 받으려면 피클 채팅이나 구글 캘린더에 알람을 맡겨 주세요.</p>
     </div>
   </section>
-
-  <div class="sect" id="sectLabel">한눈에</div>
-  <section class="wgrid" id="team" aria-label="위젯형 한눈에 보기"></section>
-
-  <ul class="wlist" id="wlist"></ul>
 
   <footer class="foot" id="foot">매일 아침 05:37 갱신 · 완료 표시는 이 기기에만 저장돼요<br>
     <span class="credit">날씨 <a href="https://developer.apple.com/weatherkit/data-source-attribution/" target="_blank" rel="noopener">Weather (Apple)</a> · <a href="https://www.airkorea.or.kr/" target="_blank" rel="noopener">AirKorea 한국환경공단</a></span></footer>
@@ -1116,14 +1178,18 @@ function renderWidgets(){
   const cal = calendarInfo();
   const nextEv = nextCalendarEvent(cal);
   const calM = byId.cal;
+  const calN = cal.today.length + cal.upcoming.length;
   cards.push({id: 'cal', tone: 'rose', sprite: calM ? calM.sprite : '', emoji: '🗓️', title: '일정',
     status: '오늘 ' + cal.today.length + '건 · 예정 ' + cal.upcoming.length + '건',
     sub: nextEv ? ('다음 · ' + nextEv.title + ' ' + (nextEv.time || nextEv.date || '')) : '남은 일정이 없어요',
-    cnt: String(cal.today.length + cal.upcoming.length)});
+    cnt: String(calN), empty: calN === 0});
 
   const apt = aptSummary();
+  const reN = ((DATA.real_estate || {}).types || []).reduce((n, t) =>
+    n + (t.groups || []).reduce((m, g) => m + (g.items || []).length, 0), 0);
+  const settleN = SETTLE ? (SETTLE.buildings || []).reduce((n, b) => n + (b.items || []).length, 0) : 0;
   cards.push({id: 'apt', cls: 'apt', tone: 'green', sprite: byId.apt ? byId.apt.sprite : '', emoji: '🏠',
-    title: '부동산', status: apt.line1, sub: apt.line2, cnt: apt.badge});
+    title: '부동산', status: apt.line1, sub: apt.line2, cnt: apt.badge, empty: (reN + settleN) === 0});
 
   const parcels = DATA.parcels || [];
   const actives = parcels.filter(x => x.state !== 'done');
@@ -1133,28 +1199,34 @@ function renderWidgets(){
   cards.push({id: 'parcel', tone: 'amber', sprite: byId.parcel ? byId.parcel.sprite : '', emoji: '📦', title: '택배',
     status: actives.length ? ('진행 중 ' + actives.length + '건 · ' + (firstP.title || '배송')) : '진행 중인 택배 없음',
     sub: actives.length ? ('도착 예정 ' + pEta + (doneN ? ' · 완료 ' + doneN + '건' : '')) : ('완료 ' + doneN + '건'),
-    cnt: String(actives.length)});
+    cnt: String(actives.length), empty: parcels.length === 0});
 
   const p = premiumInfo();
   cards.push({id: 'premium', cls: 'prem', tone: 'violet', sprite: '', emoji: '📰', title: '프리미엄콘텐츠',
     status: p.count ? ('지난 글 ' + p.count + '건' + (p.posts[0] && p.posts[0].date ? ' · 최근 ' + p.posts[0].date : '')) : '새 글 대기',
-    sub: p.schedule + ' 새 글 확인', cnt: String(p.count)});
+    sub: p.schedule + ' 새 글 확인', cnt: String(p.count), empty: p.count === 0});
 
   const chief = byId.chief;
   const urg = DATA.urgent || [];
+  const chiefN = shownCount('chief');
   cards.push({id: 'chief', tone: 'blue', sprite: chief ? chief.sprite : '', emoji: '🧑‍💼', title: chief ? chief.short : '총괄·메일',
     status: chief ? chief.status : '메일 감시 가동 중',
     sub: urg.length ? (urg.map(u => u.tag || '확인').filter(Boolean).slice(0, 2).join(' · ') + ' ' + urg.length + '건') : '급한 확인 없음',
-    cnt: chief ? chief.count : ''});
+    cnt: chief ? chief.count : '', empty: chiefN === 0});
 
   const plan = byId.plan;
   const projN = (DATA.projects || []).filter(x => x.id !== 'p-sub').length;
   const watchOn = (DATA.watches || []).filter(x => x.state === '가동 중').length;
+  const planN = shownCount('plan');
   cards.push({id: 'plan', tone: 'violet', sprite: plan ? plan.sprite : '', emoji: '✏️', title: plan ? plan.short : '기획·쇼핑',
     status: plan ? plan.status : '', sub: '프로젝트 ' + projN + '건 · 감시 ' + watchOn + '개 가동 중',
-    cnt: plan ? plan.count : ''});
+    cnt: plan ? plan.count : '', empty: planN === 0});
 
-  box.innerHTML = cards.map(c =>
+  /* 항목이 0건인 위젯은 아예 그리지 않는다 */
+  const visible = cards.filter(c => !c.empty);
+  const sect = document.getElementById('sectLabel');
+  if (sect) sect.style.display = visible.length ? '' : 'none';
+  box.innerHTML = visible.length ? visible.map(c =>
     '<button class="wg' + (c.cls ? ' ' + c.cls : '') + '" type="button" data-id="' + c.id + '" aria-label="' + escHtml(c.title + ' — ' + c.status) + '">' +
       '<span class="wg-top"><span class="ava" style="--tint:' + (TINT[c.tone] || TINT.blue) + '">' +
         (c.sprite ? '<img src="' + c.sprite + '" alt="" />' : '<span class="avemo" aria-hidden="true">' + c.emoji + '</span>') +
@@ -1162,7 +1234,7 @@ function renderWidgets(){
       '<b class="wg-t">' + escHtml(c.title) + '</b>' +
       '<i class="wg-s">' + escHtml(c.status) + '</i>' +
       (c.sub ? '<span class="wg-sub">' + escHtml(c.sub) + '</span>' : '') +
-    '</button>').join('');
+    '</button>').join('') : '<div class="wempty">지금 표시할 위젯이 없어요</div>';
 }
 
 /* 🔔 놓치면 안 되는 것 — D-day 자동 계산 */
@@ -1469,6 +1541,118 @@ function renderBubbles(){
 }
 renderBubbles();
 
+/* ☀️ 오늘 브리핑 — 첫 화면 최상단: 긴급 → 마감 임박 → 오늘 일정 → 진행 중 택배 */
+let briefActs = [];
+function briefItems(){
+  const now = new Date();
+  const out = [];
+
+  /* 1) 긴급·확인 필요 (urgent) — 빨강. 높은 단계부터 */
+  const urg = (DATA.urgent || []).slice().sort((a, b) =>
+    (b.level === 'high' ? 1 : 0) - (a.level === 'high' ? 1 : 0));
+  urg.forEach(u => {
+    const high = u.level === 'high';
+    out.push({tone: 'urgent', soft: !high,
+      icon: high ? '⚡' : '📌',
+      title: u.title || '확인 필요',
+      sub: [u.tag, u.action || u.desc].filter(Boolean).join(' · '),
+      badge: high ? '긴급' : '확인',
+      act: {sheet: ownerOf(u, 'urgent'), row: u.id}});
+  });
+
+  /* 2) 마감 임박 — due 있는 입금·기한 D-0~D-3 (기한 지남 포함), 주의 주황 */
+  const dl = [];
+  (SETTLE ? (SETTLE.buildings || []) : []).forEach(b => (b.items || []).forEach(it => {
+    if (it.state === 'paid' || !it.due) return;
+    const d = isoDayDiff(it.due);
+    if (d == null || d > 3) return;
+    dl.push({d: d, icon: '🏠', title: b.label + ' ' + it.name + ' 입금',
+      sub: [wonText(it.amount, it.approx), it.memo].filter(Boolean).join(' · '),
+      badge: d < 0 ? '기한 지남' : 'D-' + d,
+      act: {sheet: 'apt', tab: 'settle', bld: b.id, row: it.id}});
+  }));
+  (DATA.projects || []).forEach(pr => {
+    if (!pr.due) return;
+    const d = isoDayDiff(pr.due);
+    if (d == null || d > 3) return;
+    dl.push({d: d, icon: pr.icon || '📁', title: pr.title || '프로젝트',
+      sub: [pr.status, pr.detail].filter(Boolean).join(' · '),
+      badge: d < 0 ? '기한 지남' : 'D-' + d,
+      act: {sheet: ownerOf(pr, 'projects'), row: pr.id}});
+  });
+  (DATA.deadlines || []).forEach(dd => {
+    const raw = dd && dd.due;
+    const d = isoDayDiff(raw) != null ? isoDayDiff(raw) : daysFromToday(raw);
+    if (d == null || d > 3) return;
+    dl.push({d: d, icon: dd.icon || '⏰', title: dd.title || '기한',
+      sub: [dd.memo, dd.desc].filter(Boolean).join(' · '),
+      badge: d < 0 ? '기한 지남' : 'D-' + d,
+      act: dd.act || {sheet: dd.owner || ownerOf(dd, 'urgent'), row: dd.id}});
+  });
+  dl.sort((a, b) => a.d - b.d);
+  dl.forEach(x => out.push({tone: 'warn', icon: x.icon, title: x.title, sub: x.sub,
+    badge: x.badge, act: x.act}));
+
+  /* 3) 오늘 일정 — calendar.today 남은 일정, 정상 초록 */
+  const cal = calendarInfo();
+  const todayStr = todayKey(now);
+  const dataDate = (DATA.weather && DATA.weather.date) ? DATA.weather.date : todayStr;
+  const stale = todayStr > dataDate;
+  const todayList = (stale ? (cal.upcoming || []).filter(ev => daysFromToday(ev.date) === 0) : (cal.today || []))
+    .filter(ev => !isEventPastNow(ev, now));
+  if (!todayList.length) {
+    out.push({tone: 'ok', none: true, icon: '🗓️', title: '오늘 남은 일정이 없어요', sub: '', badge: '',
+      act: {sheet: 'cal'}});
+  }
+  todayList.forEach((ev, i) => {
+    const tm = String(ev.time || '').trim();
+    const badge = tm && tm !== '종일' ? tm.split('~')[0].trim() : (tm || '오늘');
+    out.push({tone: 'ok', icon: '🗓️', title: ev.title || '일정',
+      sub: ['오늘 일정', ev.note].filter(Boolean).join(' · '),
+      badge: badge,
+      act: {sheet: 'cal', row: ev.id || ('cal-t' + i)}});
+  });
+
+  /* 4) 진행 중 택배 — state == active, 간단히 1줄 */
+  const actives = (DATA.parcels || []).filter(x => x.state === 'active');
+  if (actives.length) {
+    const sorted = actives.slice().sort((a, b) => {
+      const da = isoDayDiff(a.eta), db = isoDayDiff(b.eta);
+      return (da == null ? 9999 : da) - (db == null ? 9999 : db);
+    });
+    const p = sorted[0];
+    const eta = mdShort(p.eta);
+    out.push({tone: 'ok', icon: '📦',
+      title: '진행 중 택배 ' + actives.length + '건 · ' + (p.title || '배송'),
+      sub: [p.badge || p.status, p.carrier,
+        p.eta ? '도착 ' + String(p.eta).slice(5).replace('-', '/') : ''].filter(Boolean).join(' · '),
+      badge: eta ? '~' + eta : '배송 중',
+      act: {sheet: 'parcel', row: p.id}});
+  }
+  return out;
+}
+function renderBrief(){
+  const box = document.getElementById('briefList');
+  if (!box) return;
+  const now = new Date();
+  const dateEl = document.getElementById('briefDate');
+  if (dateEl) dateEl.textContent = (now.getMonth() + 1) + '/' + now.getDate() + ' (' + WD[now.getDay()] + ')';
+  const list = briefItems();
+  briefActs = list.map(x => x.act || null);
+  box.innerHTML = list.map((it, i) => {
+    const cls = 'br-row ' + it.tone + (it.soft ? ' soft' : '') + (it.none ? ' none' : '');
+    const inner = '<span class="br-ic" aria-hidden="true">' + (it.icon || '•') + '</span>' +
+      '<span class="br-txt"><b>' + escHtml(it.title) + '</b>' +
+        (it.sub ? '<i>' + escHtml(it.sub) + '</i>' : '') + '</span>' +
+      (it.badge ? '<span class="br-badge">' + escHtml(it.badge) + '</span>' : '') +
+      (it.none ? '' : '<span class="br-chev" aria-hidden="true">›</span>');
+    if (it.none) return '<div class="' + cls + '">' + inner + '</div>';
+    const aria = [it.title, it.sub, it.badge].filter(Boolean).join(' — ');
+    return '<button class="' + cls + '" type="button" data-br="' + i + '" aria-label="' + escHtml(aria) + '">' + inner + '</button>';
+  }).join('');
+}
+renderBrief();
+
 
 /* sheet */
 const sheet = document.getElementById('sheet');
@@ -1722,6 +1906,12 @@ document.addEventListener('click', ev => {
     qInput.value = sq.getAttribute('data-sq') || '';
     renderSearch();
     try { qInput.focus(); } catch(e) {}
+    return;
+  }
+  const brEl = ev.target.closest('.br-row[data-br]');
+  if (brEl) {
+    const act = briefActs[+brEl.getAttribute('data-br')];
+    if (act) openSheet(act.sheet, act);
     return;
   }
   const bbEl = ev.target.closest('.bb[data-bb]');
