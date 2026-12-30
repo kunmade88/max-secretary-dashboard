@@ -3,6 +3,28 @@
     <color name="point_blue">#4F8DF7</color>
     <color name="point_blue_soft">#1F4F8DF7</color>
 
+    <!-- v1.3 unified status tokens (same as the web dashboard st-ok / st-warn / st-urgent).
+         The three token colors stay identical in night mode; only the tinted surfaces and
+         the on-tint text shades are overridden in values-night for contrast. -->
+    <color name="st_ok">#2FA37A</color>
+    <color name="st_warn">#E39A2B</color>
+    <color name="st_urgent">#E0453B</color>
+
+    <color name="st_ok_bg">#E9F7F1</color>
+    <color name="st_ok_bd">#BFE6D6</color>
+    <color name="st_ok_text">#1F7D5C</color>
+
+    <color name="st_warn_bg">#FFF4E2</color>
+    <color name="st_warn_bd">#F3D7AC</color>
+    <color name="st_warn_text">#A9711A</color>
+
+    <color name="st_urgent_bg">#FEEBE9</color>
+    <color name="st_urgent_bd">#F7C9C3</color>
+    <color name="st_urgent_text">#C7342B</color>
+
+    <!-- text on the solid urgent badge -->
+    <color name="st_on_urgent">#FFFFFF</color>
+
     <!-- Widget colors (overridden in values-night) -->
     <color name="widget_bg">#EBF4FF</color>
     <color name="widget_bubble">#FFFFFF</color>

@@ -102,7 +102,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:text="⏰ 기한 있는 일정"
+                android:text="☀️ 오늘 브리핑"
                 android:textColor="@color/point_blue"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -189,9 +189,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
-                android:text="⏰ 알람 사용"
+                android:text="⏰ 매일 알람 사용"
                 android:textColor="@color/ui_text"
                 android:textSize="16sp" />
+
+            <Switch
+                android:id="@+id/swDueAlarm"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="🎯 기한 맞춤 알람 (D-1 저녁 · 당일 아침)"
+                android:textColor="@color/ui_text"
+                android:textSize="15sp" />
 
             <Button
                 android:id="@+id/btnTime"
@@ -226,7 +235,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:lineSpacingExtra="2dp"
-                android:text="알람 시각이 지나면 오늘 일정·내일 일정·기한 있는 미입금·긴급 항목이 있을 때 하루 한 번만 알려요. 배터리 최적화 예외를 켜 두면 더 정확해요."
+                android:text="알람 시각이 지나면 오늘 일정·내일 일정·긴급 항목이 있을 때 하루 한 번만 알려요. 기한(due)이 있는 입금·프로젝트·마감은 전날 19:00와 당일 아침 알람 시각에 한 번씩 따로 알려 드려요(두 번이면 끝). 배터리 최적화 예외를 켜 두면 더 정확해요."
                 android:textColor="@color/ui_muted"
                 android:textSize="12sp" />
         </LinearLayout>

@@ -14,11 +14,13 @@ class WidgetProvider : AppWidgetProvider() {
     ) {
         WidgetRenderer.updateAll(context)
         SyncScheduler.ensurePeriodic(context)
+        SyncScheduler.scheduleDueAlarmCheck(context)
     }
 
     override fun onEnabled(context: Context) {
         SyncScheduler.ensurePeriodic(context)
         SyncScheduler.scheduleAlarmCheck(context)
+        SyncScheduler.scheduleDueAlarmCheck(context)
         SyncScheduler.triggerSyncNow(context)
     }
 

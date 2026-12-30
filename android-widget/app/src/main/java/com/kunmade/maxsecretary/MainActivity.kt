@@ -17,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.View
@@ -28,6 +29,7 @@ import android.widget.ProgressBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import java.time.Instant
@@ -51,6 +53,7 @@ class MainActivity : Activity() {
     private lateinit var btnPin: Button
     private lateinit var btnWeb: Button
     private lateinit var swAlarm: Switch
+    private lateinit var swDueAlarm: Switch
     private lateinit var btnTime: Button
     private lateinit var btnPreset0830: Button
     private lateinit var btnPreset2000: Button
@@ -87,8 +90,10 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
 
         NotificationHelper.ensureChannel(this)
+        DueAlarms.ensureChannel(this)
         SyncScheduler.ensurePeriodic(this)
         SyncScheduler.scheduleAlarmCheck(this)
+        SyncScheduler.scheduleDueAlarmCheck(this)
 
         val root = findViewById<View>(R.id.rootScroll)
         if (Build.VERSION.SDK_INT >= 30) {
@@ -112,6 +117,7 @@ class MainActivity : Activity() {
         btnPin = findViewById(R.id.btnPin)
         btnWeb = findViewById(R.id.btnWeb)
         swAlarm = findViewById(R.id.swAlarm)
+        swDueAlarm = findViewById(R.id.swDueAlarm)
         btnTime = findViewById(R.id.btnTime)
         btnPreset0830 = findViewById(R.id.btnPreset0830)
         btnPreset2000 = findViewById(R.id.btnPreset2000)
@@ -130,10 +136,30 @@ class MainActivity : Activity() {
             val msg = if (checked) "알람 사용 · ${timeLabel()}" else "알람 꺼짐"
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
+        swDueAlarm.setOnCheckedChangeListener { _, checked ->
+            if (updatingUi) return@setOnCheckedChangeListener
+            Prefs.setDueAlarmEnabled(this, checked)
+            if (checked) {
+                try {
+                    DueAlarms.evaluateAndNotify(this)
+                } catch (e: Exception) {
+                    // ignore
+                }
+            }
+            SyncScheduler.scheduleDueAlarmCheck(this)
+            val msg = if (checked) "기한 맞춤 알람 사용 · D-1 19:00 · 당일 ${timeLabel()}" else "기한 맞춤 알람 꺼짐"
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        try {
+            DueAlarms.evaluateAndNotify(this)
+        } catch (e: Exception) {
+            // ignore
+        }
+        SyncScheduler.scheduleDueAlarmCheck(this)
         refreshUi()
         startBreathing()
         mainHandler.postDelayed(blinkRunnable, 1200L)
@@ -200,12 +226,14 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun setBubble(now: ZonedDateTime, mainText: String, yearCheer: String) {
+    private fun setBubble(now: ZonedDateTime, mainText: String, yearCheer: String, tone: Summary.Tone? = null) {
         val sb = SpannableStringBuilder()
         val mainStart = sb.length
         sb.append(mainText)
         sb.setSpan(StyleSpan(Typeface.BOLD), mainStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         sb.setSpan(RelativeSizeSpan(1.08f), mainStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val mainColor = if (tone != null) toneColor(tone) else ContextCompat.getColor(this, R.color.ui_text)
+        sb.setSpan(ForegroundColorSpan(mainColor), mainStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         sb.append("\n")
         val subStart = sb.length
         sb.append("🌱 ").append(yearCheer)
@@ -223,6 +251,51 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun toneColor(tone: Summary.Tone): Int = when (tone) {
+        Summary.Tone.URGENT -> ContextCompat.getColor(this, R.color.st_urgent_text)
+        Summary.Tone.WARN -> ContextCompat.getColor(this, R.color.st_warn_text)
+        Summary.Tone.OK -> ContextCompat.getColor(this, R.color.st_ok_text)
+    }
+
+    /** ☀️ Today briefing: top 2 priorities (3 status colors) + "+N건" + today's schedule line. */
+    private fun buildBrief(r: Summary.Result): CharSequence {
+        val sb = SpannableStringBuilder()
+        if (r.priorities.isEmpty()) {
+            val s = sb.length
+            sb.append("● 정상  지금 급한 건 없어요 ✅")
+            sb.setSpan(ForegroundColorSpan(toneColor(Summary.Tone.OK)), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.setSpan(StyleSpan(Typeface.BOLD), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.append("\n")
+        } else {
+            r.topPriorities.forEach { p ->
+                val s = sb.length
+                sb.append("● ${p.badge}")
+                sb.setSpan(ForegroundColorSpan(toneColor(p.tone)), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.setSpan(StyleSpan(Typeface.BOLD), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.append("  ")
+                val ts = sb.length
+                sb.append(p.text)
+                sb.setSpan(StyleSpan(Typeface.BOLD), ts, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.append("\n")
+            }
+            if (r.extraPriorityCount > 0) {
+                val s = sb.length
+                sb.append("＋${r.extraPriorityCount}건 더 있어요")
+                sb.setSpan(
+                    ForegroundColorSpan(ContextCompat.getColor(this, R.color.ui_muted)),
+                    s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                sb.setSpan(RelativeSizeSpan(0.92f), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.append("\n")
+            }
+        }
+        val ts = sb.length
+        sb.append(r.todayLine)
+        sb.setSpan(ForegroundColorSpan(toneColor(Summary.Tone.OK)), ts, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(StyleSpan(Typeface.BOLD), ts, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return sb
+    }
+
     private fun bindYear(now: ZonedDateTime) {
         val (permille, pct) = Summary.yearProgress(now)
         pbYear.max = 1000
@@ -233,6 +306,7 @@ class MainActivity : Activity() {
     private fun refreshUi() {
         updatingUi = true
         swAlarm.isChecked = Prefs.alarmEnabled(this)
+        swDueAlarm.isChecked = Prefs.dueAlarmEnabled(this)
         updatingUi = false
         btnTime.text = "알람 시간 ${timeLabel()}"
         updateNotifyButton()
@@ -262,13 +336,9 @@ class MainActivity : Activity() {
         try {
             val r = Summary.fromJson(JSONObject(jsonStr), now, synced)
             applyMoodAnimation(r.mood)
-            setBubble(now, r.bubbleText, r.yearCheer)
+            setBubble(now, r.bubbleText, r.yearCheer, r.bubbleTone)
             tvWeather.text = "🌤 " + r.weatherLine
-            tvSchedule.text = if (r.dueLines.isEmpty()) {
-                "지금 챙길 기한은 없어요 ✨"
-            } else {
-                r.dueLines.joinToString("\n")
-            }
+            tvSchedule.text = buildBrief(r)
             if (r.parcelChip.isBlank()) {
                 tvParcels.visibility = View.GONE
             } else {
@@ -277,7 +347,7 @@ class MainActivity : Activity() {
             }
         } catch (e: Exception) {
             applyMoodAnimation(Summary.Mood.URGENT)
-            setBubble(now, "저장된 데이터를 읽지 못했어요. 새로고침을 눌러 주세요.", r_yearCheer(now))
+            setBubble(now, "저장된 데이터를 읽지 못했어요. 새로고침을 눌러 주세요.", r_yearCheer(now), Summary.Tone.URGENT)
             tvSchedule.text = ""
             tvParcels.visibility = View.GONE
         }
@@ -303,6 +373,7 @@ class MainActivity : Activity() {
             if (ok) {
                 try {
                     SyncScheduler.scheduleAlarmCheck(applicationContext)
+                    SyncScheduler.scheduleDueAlarmCheck(applicationContext)
                 } catch (e: Exception) {
                     // ignore
                 }
@@ -389,6 +460,7 @@ class MainActivity : Activity() {
         Prefs.setAlarmTime(this, hour, minute)
         btnTime.text = "알람 시간 ${timeLabel()}"
         SyncScheduler.scheduleAlarmCheck(this)
+        SyncScheduler.scheduleDueAlarmCheck(this)
         val tail = if (Prefs.alarmEnabled(this)) "" else " · 알람이 꺼져 있어요"
         Toast.makeText(this, "알람 시간 ${timeLabel()}$tail", Toast.LENGTH_SHORT).show()
     }

@@ -8,12 +8,15 @@ import android.content.Intent
 import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.time.ZonedDateTime
 
 object WidgetRenderer {
     const val ACTION_REFRESH = "com.kunmade.maxsecretary.action.REFRESH"
-    private const val MAX_WIDGET_LINES = 3
+
+    /** Priority rows shown large in the widget; the rest fold into "+N건". */
+    private const val MAX_PRIORITY_ROWS = 2
 
     fun updateAll(ctx: Context) {
         val mgr = AppWidgetManager.getInstance(ctx)
@@ -39,7 +42,8 @@ object WidgetRenderer {
             if (cached != null) {
                 val result = Summary.fromJson(JSONObject(cached), now, Prefs.syncedAt(ctx))
                 bindMascot(views, result)
-                bindSchedule(views, result.dueLines)
+                bindPriorities(ctx, views, result)
+                bindToday(views, result.todayLine)
                 bindParcel(views, result.parcelLine)
                 views.setTextViewText(R.id.tvFooter, result.updatedLabel)
             }
@@ -63,7 +67,8 @@ object WidgetRenderer {
         if (cached == null) {
             bindMood(views, Summary.Mood.DAY)
             views.setTextViewText(R.id.tvBubble, "안녕하세요! ↻ 눌러서 새로고침 해 주세요")
-            bindSchedule(views, emptyList())
+            bindPlaceholder(ctx, views, Summary.Tone.OK, "↻ 눌러서 새로고침해 주세요", "대기")
+            bindToday(views, "🗓 오늘 일정을 불러오면 여기에 보여요")
             bindParcel(views, "")
         } else {
             try {
@@ -71,12 +76,14 @@ object WidgetRenderer {
                 weather = result.shortWeather
                 footer = result.updatedLabel
                 bindMascot(views, result)
-                bindSchedule(views, result.dueLines)
+                bindPriorities(ctx, views, result)
+                bindToday(views, result.todayLine)
                 bindParcel(views, result.parcelLine)
             } catch (e: Exception) {
                 bindMood(views, Summary.Mood.URGENT)
                 views.setTextViewText(R.id.tvBubble, "데이터를 읽지 못했어요. ↻ 다시 시도")
-                bindSchedule(views, emptyList())
+                bindPlaceholder(ctx, views, Summary.Tone.URGENT, "데이터를 읽지 못했어요 · ↻ 다시 시도", "긴급")
+                bindToday(views, "")
                 bindParcel(views, "")
             }
         }
@@ -101,12 +108,87 @@ object WidgetRenderer {
         views.setImageViewResource(R.id.ivChar, res)
     }
 
-    private fun bindSchedule(views: RemoteViews, lines: List<String>) {
-        if (lines.isEmpty()) {
-            views.setViewVisibility(R.id.tvSchedule, View.GONE)
+    /** Top 2 priorities with their 3-tone colors + "+N건" when more are folded. */
+    private fun bindPriorities(ctx: Context, views: RemoteViews, result: Summary.Result) {
+        val top = result.topPriorities.take(MAX_PRIORITY_ROWS)
+        if (top.isEmpty()) {
+            bindRow(ctx, views, 1, Summary.Tone.OK, false, "지금 급한 건 없어요", "정상")
+            views.setViewVisibility(R.id.rowPriority2, View.GONE)
         } else {
-            views.setViewVisibility(R.id.tvSchedule, View.VISIBLE)
-            views.setTextViewText(R.id.tvSchedule, lines.take(MAX_WIDGET_LINES).joinToString("\n"))
+            bindRow(ctx, views, 1, top[0].tone, top[0].high, top[0].text, top[0].badge)
+            if (top.size > 1) {
+                views.setViewVisibility(R.id.rowPriority2, View.VISIBLE)
+                bindRow(ctx, views, 2, top[1].tone, top[1].high, top[1].text, top[1].badge)
+            } else {
+                views.setViewVisibility(R.id.rowPriority2, View.GONE)
+            }
+        }
+        if (result.extraPriorityCount > 0) {
+            views.setViewVisibility(R.id.tvMore, View.VISIBLE)
+            views.setTextViewText(R.id.tvMore, "+${result.extraPriorityCount}건")
+        } else {
+            views.setViewVisibility(R.id.tvMore, View.GONE)
+        }
+    }
+
+    private fun bindPlaceholder(ctx: Context, views: RemoteViews, tone: Summary.Tone, text: String, badge: String) {
+        bindRow(ctx, views, 1, tone, tone == Summary.Tone.URGENT, text, badge)
+        views.setViewVisibility(R.id.rowPriority2, View.GONE)
+        views.setViewVisibility(R.id.tvMore, View.GONE)
+    }
+
+    private fun bindRow(
+        ctx: Context,
+        views: RemoteViews,
+        index: Int,
+        tone: Summary.Tone,
+        high: Boolean,
+        text: String,
+        badge: String
+    ) {
+        val rowId = if (index == 1) R.id.rowPriority1 else R.id.rowPriority2
+        val textId = if (index == 1) R.id.tvPriority1 else R.id.tvPriority2
+        val badgeId = if (index == 1) R.id.tvBadge1 else R.id.tvBadge2
+
+        val rowBg = when (tone) {
+            Summary.Tone.URGENT -> R.drawable.priority_row_urgent
+            Summary.Tone.WARN -> R.drawable.priority_row_warn
+            Summary.Tone.OK -> R.drawable.priority_row_ok
+        }
+        views.setInt(rowId, "setBackgroundResource", rowBg)
+
+        val badgeBg: Int
+        val badgeColor: Int
+        when {
+            tone == Summary.Tone.URGENT && high -> {
+                badgeBg = R.drawable.badge_solid_urgent
+                badgeColor = R.color.st_on_urgent
+            }
+            tone == Summary.Tone.URGENT -> {
+                badgeBg = R.drawable.badge_soft_urgent
+                badgeColor = R.color.st_urgent_text
+            }
+            tone == Summary.Tone.WARN -> {
+                badgeBg = R.drawable.badge_warn
+                badgeColor = R.color.st_warn_text
+            }
+            else -> {
+                badgeBg = R.drawable.badge_ok
+                badgeColor = R.color.st_ok_text
+            }
+        }
+        views.setInt(badgeId, "setBackgroundResource", badgeBg)
+        views.setTextColor(badgeId, ContextCompat.getColor(ctx, badgeColor))
+        views.setTextViewText(badgeId, badge)
+        views.setTextViewText(textId, text)
+    }
+
+    private fun bindToday(views: RemoteViews, line: String) {
+        if (line.isBlank()) {
+            views.setViewVisibility(R.id.tvToday, View.GONE)
+        } else {
+            views.setViewVisibility(R.id.tvToday, View.VISIBLE)
+            views.setTextViewText(R.id.tvToday, line)
         }
     }
 

@@ -7,7 +7,8 @@ import kotlinx.coroutines.withContext
 object SyncEngine {
     /**
      * Fetch data.json (fallback: inline DATA in index.html), store it locally,
-     * redraw widgets and evaluate the daily local alarm.
+     * redraw widgets, evaluate the daily local alarm and the due-date alarms,
+     * then reschedule the next due-alarm trigger.
      */
     suspend fun sync(ctx: Context): Boolean = withContext(Dispatchers.IO) {
         val json = DashboardRepository.fetch()
@@ -22,6 +23,16 @@ object SyncEngine {
                 NotificationHelper.evaluateAndNotify(ctx)
             } catch (e: Exception) {
                 // ignore notification errors
+            }
+            try {
+                DueAlarms.evaluateAndNotify(ctx)
+            } catch (e: Exception) {
+                // ignore notification errors
+            }
+            try {
+                SyncScheduler.scheduleDueAlarmCheck(ctx)
+            } catch (e: Exception) {
+                // scheduling failure should not fail the sync
             }
             true
         } else {

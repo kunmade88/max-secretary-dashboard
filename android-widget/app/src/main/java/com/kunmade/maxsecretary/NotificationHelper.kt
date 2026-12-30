@@ -28,7 +28,7 @@ object NotificationHelper {
                     "맥스 비서실 알람",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "오늘·내일 일정과 기한 있는 미입금·긴급 항목을 하루 한 번 알려요."
+                    description = "오늘·내일 일정과 긴급 항목을 하루 한 번 알려요."
                 }
                 nm.createNotificationChannel(channel)
             }
@@ -54,7 +54,8 @@ object NotificationHelper {
         if (Prefs.lastNotifiedDate(ctx) == todayStr) return
         val cached = Prefs.cachedJson(ctx) ?: return
         val digest: List<String> = try {
-            Summary.fromJson(JSONObject(cached), now).digestLines
+            // D-0/D-1 due lines are sent by the dedicated due alarm when it is ON
+            Summary.fromJson(JSONObject(cached), now, suppressDueDigest = Prefs.dueAlarmEnabled(ctx)).digestLines
         } catch (e: Exception) {
             emptyList()
         }

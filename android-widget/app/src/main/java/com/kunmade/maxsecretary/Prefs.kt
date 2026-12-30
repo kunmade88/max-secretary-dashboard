@@ -12,6 +12,8 @@ object Prefs {
     private const val KEY_ALARM_HOUR = "alarm_hour"
     private const val KEY_ALARM_MINUTE = "alarm_minute"
     private const val KEY_LAST_NOTIFIED = "last_notified_date"
+    private const val KEY_DUE_ALARM_ENABLED = "due_alarm_enabled"
+    private const val KEY_DUE_SENT_KEYS = "due_sent_keys"
 
     private fun sp(ctx: Context): SharedPreferences =
         ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -52,5 +54,21 @@ object Prefs {
 
     fun setLastNotifiedDate(ctx: Context, date: String) {
         sp(ctx).edit().putString(KEY_LAST_NOTIFIED, date).apply()
+    }
+
+    // ---- v1.3 due-date alarms (D-1 evening + D-day morning) ----
+
+    fun dueAlarmEnabled(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_DUE_ALARM_ENABLED, true)
+
+    fun setDueAlarmEnabled(ctx: Context, enabled: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_DUE_ALARM_ENABLED, enabled).apply()
+    }
+
+    /** Keys `itemId:phase:dueDate` of due notifications already sent. */
+    fun sentDueKeys(ctx: Context): Set<String> =
+        sp(ctx).getStringSet(KEY_DUE_SENT_KEYS, emptySet())?.toSet() ?: emptySet()
+
+    fun setSentDueKeys(ctx: Context, keys: Set<String>) {
+        sp(ctx).edit().putStringSet(KEY_DUE_SENT_KEYS, keys).apply()
     }
 }

@@ -10,4 +10,19 @@
     <color name="widget_progress_end">#5B9BFF</color>
     <color name="parcel_chip_bg">#233A5C</color>
     <color name="parcel_chip_text">#9CC3FF</color>
+
+    <!-- Status tones on the dark widget surface (#1D2636/#273447).
+         st_ok/st_warn/st_urgent tokens stay the same; these are the tinted surfaces and
+         text shades that keep >= 4.5:1 text contrast in dark mode. -->
+    <color name="st_ok_bg">#12362B</color>
+    <color name="st_ok_bd">#235A47</color>
+    <color name="st_ok_text">#5FD9AD</color>
+
+    <color name="st_warn_bg">#3A2C14</color>
+    <color name="st_warn_bd">#6E5326</color>
+    <color name="st_warn_text">#F2B14B</color>
+
+    <color name="st_urgent_bg">#3D1F1D</color>
+    <color name="st_urgent_bd">#7A3A35</color>
+    <color name="st_urgent_text">#FF8A80</color>
 </resources>

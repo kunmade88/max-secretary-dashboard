@@ -14,49 +14,84 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
- * Turns the dashboard data.json into compact lines for the widget and the daily alarm.
+ * Turns the dashboard data.json into compact lines for the widget and the alarms.
  *
  * v1.1: the widget only shows items that have a date/deadline, plus the mascot's
  * speech bubble, the Year Progress bar and the weather line.
  * v1.2: active parcels get their own dedicated slot (parcelLine) that is always shown
  * regardless of how many schedule lines fill the list, plus a chip line for the app screen.
+ * v1.3: unified 3 status tones (OK / WARN / URGENT, same tokens as the web dashboard).
+ *   Priority rows = urgent items + due items (D-3..overdue), compressed to the top 2
+ *   rows with a "+N건" overflow. Today's remaining schedule is its own line (next
+ *   upcoming 1 line when nothing remains today). Due items also feed the D-1 evening /
+ *   D-day morning local alarms (see [DueAlarmLogic]).
  */
 object Summary {
     val KST: ZoneId = ZoneId.of("Asia/Seoul")
 
     enum class Mood { DAY, EVENING, NIGHT, URGENT }
 
+    /** The only 3 status tones: ok (green) · warn (amber) · urgent (red). */
+    enum class Tone { OK, WARN, URGENT }
+
+    /** One row of the priority block ("긴급·확인 필요" → "마감 임박"). */
+    data class Priority(
+        val id: String,
+        val source: String,
+        val tone: Tone,
+        val badge: String,
+        val text: String,
+        val title: String,
+        val detail: String,
+        val due: LocalDate?,
+        val high: Boolean = false,
+        val reminder: String = ""
+    )
+
+    /** A dated obligation (`due`) used for priority rows and D-1 / D-day alarms. */
+    data class DueReminder(
+        val itemId: String,
+        val due: LocalDate,
+        val title: String,
+        val detail: String,
+        val icon: String,
+        val source: String
+    )
+
     data class Result(
         val weatherLine: String,
         val shortWeather: String,
-        val dueLines: List<String>,
+        /** urgent + due items, sorted: urgent (high first) → due date ascending. */
+        val priorities: List<Priority>,
+        /** the first two priorities shown in the large rows. */
+        val topPriorities: List<Priority>,
+        /** how many priorities are folded behind "+N건". */
+        val extraPriorityCount: Int,
+        /** "🗓 22:00 경제공부" / "🗓 다음 내일 전사휴무" / "🗓 오늘 남은 일정 없어요". */
+        val todayLine: String,
+        val todayRemainingCount: Int,
         /** "📦 Temu ~01/10 도착 예정" (" 외 N건" when more) — empty when no active parcel. */
         val parcelLine: String,
         /** "📦 진행 중 택배 · Temu ~01/10 도착 예정" for the app screen chip — empty when none. */
         val parcelChip: String,
         val parcelCount: Int,
         val bubbleText: String,
+        val bubbleTone: Tone,
         val yearLabel: String,
         val yearCheer: String,
         val yearPermille: Int,
         val yearPercent: Double,
         val mood: Mood,
         val updatedLabel: String,
-        val digestLines: List<String>
-    )
-
-    /** One dated item. isDeadline = payment due / urgent / watch (not a calendar event, not a parcel). */
-    private data class Due(
-        val date: LocalDate,
-        val text: String,
-        val isDeadline: Boolean = false,
-        val reminder: String = ""
+        val digestLines: List<String>,
+        val dueReminders: List<DueReminder>
     )
 
     fun fromJson(
         json: JSONObject,
         now: ZonedDateTime = ZonedDateTime.now(KST),
-        syncedAtMillis: Long = 0L
+        syncedAtMillis: Long = 0L,
+        suppressDueDigest: Boolean = false
     ): Result {
         val today = now.toLocalDate()
         val nowMinutes = now.hour * 60 + now.minute
@@ -65,100 +100,121 @@ object Summary {
         val weatherLine = buildWeather(weather)
         val shortWeather = buildShortWeather(weather)
 
-        // ---- calendar (today + D-0..D-3) ----
+        // ---- calendar ----
         val cal = json.optJSONObject("calendar")
         val todayItems = itemsOf(cal?.optJSONArray("today"))
         val upcoming = itemsOf(cal?.optJSONArray("upcoming"))
-        val activeToday = todayItems.filter { it.optString("state") != "done" }
-
-        val items = ArrayList<Due>()
-        for (item in activeToday) {
-            items.add(Due(today, "오늘 " + itemLabel(item)))
+        val dataDate = parseDate(json.optString("updated_at", "").take(10))
+        val stale = dataDate != null && dataDate.isBefore(today)
+        val todaySource = if (stale) {
+            upcoming.filter { parseDate(it.optString("date")) == today }
+        } else {
+            todayItems
         }
-        val todayTitles = activeToday.map { it.optString("title") }.toSet()
-        val seen = HashSet<String>()
-        for (item in upcoming) {
-            if (item.optString("state") == "done") continue
-            val date = parseDate(item.optString("date")) ?: continue
-            val diff = ChronoUnit.DAYS.between(today, date)
-            if (diff < 0L || diff > 3L) continue
-            val title = item.optString("title", "")
-            if (diff == 0L && title in todayTitles) continue
-            if (!seen.add("${date}_$title")) continue
-            val time = item.optString("time", "")
-            val timePart = if (time.isEmpty() || time == "종일") "" else time.substringBefore("~") + " "
-            val dayWord = when (diff) {
-                0L -> "오늘"
-                1L -> "내일"
-                2L -> "모레"
-                else -> mmdd(item.optString("date"))
-            }
-            items.add(Due(date, "$dayWord $timePart$title"))
-        }
+        // 오늘 일정 중 아직 끝나지 않은 것만 (시간순)
+        val remainingToday = todaySource
+            .filter { it.optString("state") != "done" }
+            .filter { parseDate(it.optString("date"))?.let { d -> d == today } != false }
+            .filter { !isEventOver(it, nowMinutes) }
+            .sortedBy { startMinutes(it) ?: (24 * 60) }
+        val upcomingDated = upcoming
+            .filter { it.optString("state") != "done" }
+            .mapNotNull { ev -> parseDate(ev.optString("date"))?.let { d -> ev to d } }
 
-        // ---- settlement unpaid items that actually have a due date ----
-        val settlement = json.optJSONObject("settlement")
-        val buildings = settlement?.optJSONArray("buildings")
-        if (buildings != null) {
-            for (i in 0 until buildings.length()) {
-                val b = buildings.optJSONObject(i) ?: continue
-                val bLabel = b.optString("label", "")
-                for (item in itemsOf(b.optJSONArray("items"))) {
-                    if (item.optString("state") != "unpaid") continue
-                    val due = parseDate(item.optString("due")) ?: continue
-                    val days = ChronoUnit.DAYS.between(today, due)
-                    if (days < -7L || days > 30L) continue
-                    val name = item.optString("name", "")
-                    val amount = item.optLong("amount", 0L)
-                    val amt = if (amount > 0L) {
-                        " " + (if (item.optBoolean("approx", false)) "약 " else "") + wonMan(amount)
-                    } else ""
-                    val text = if (days < 0L) {
-                        "⚠ ${mmdd(item.optString("due"))} 지남 · $bLabel $name 입금$amt"
-                    } else {
-                        "~${mmdd(item.optString("due"))} $bLabel $name 입금$amt"
-                    }
-                    items.add(Due(due, text, isDeadline = true, reminder = "$bLabel $name 입금일이 다가와요!"))
+        val todayLine: String = if (remainingToday.isNotEmpty()) {
+            val first = remainingToday.first()
+            val extra = remainingToday.size - 1
+            "🗓 " + itemLabel(first) + if (extra > 0) " 외 ${extra}건" else ""
+        } else {
+            val next = upcomingDated
+                .filter { (ev, d) ->
+                    val diff = ChronoUnit.DAYS.between(today, d)
+                    diff > 0L || (diff == 0L && !isEventOver(ev, nowMinutes))
                 }
+                .sortedWith(compareBy({ it.second }, { startMinutes(it.first) ?: (24 * 60) }))
+                .firstOrNull()
+            if (next != null) {
+                val (ev, d) = next
+                val diff = ChronoUnit.DAYS.between(today, d)
+                val dayWord = when (diff) {
+                    0L -> "오늘"
+                    1L -> "내일"
+                    2L -> "모레"
+                    else -> mmdd(d.toString())
+                }
+                val time = ev.optString("time", "")
+                val timePart = if (time.isEmpty() || time == "종일") "" else time.substringBefore("~") + " "
+                "🗓 다음 $dayWord $timePart${ev.optString("title", "일정")}"
+            } else {
+                "🗓 오늘 남은 일정 없어요"
             }
         }
 
-        // ---- urgent items that carry a date/deadline ----
+        // ---- due items (settlement unpaid · projects · deadlines) ----
+        val dueReminders = dueReminders(json, today)
+
+        // ---- priority list: urgent/확인 필요 first, then due (D-3..overdue) ----
+        val priorities = ArrayList<Priority>()
         val urgentArr = json.optJSONArray("urgent")
         if (urgentArr != null) {
-            for (i in 0 until urgentArr.length()) {
-                val u = urgentArr.optJSONObject(i) ?: continue
-                val explicit = firstNonEmpty(u.optString("due", ""), u.optString("deadline", ""), u.optString("date", ""))
-                val date = parseDate(explicit) ?: findDateToken(
-                    listOf(u.optString("desc", ""), u.optString("action", ""), u.optString("title", "")),
-                    today, -1L, 14L
-                ) ?: continue
-                val days = ChronoUnit.DAYS.between(today, date)
-                if (days < -1L || days > 14L) continue
-                val tag = u.optString("tag", "긴급")
-                val title = u.optString("title", "").ifEmpty { tag }
-                val head = when {
-                    days < 0L -> "지남"
-                    days == 0L -> "오늘"
-                    days == 1L -> "내일"
-                    else -> mmdd(date.toString())
-                }
-                items.add(Due(date, "🚨 $head $title", isDeadline = true, reminder = "$title 확인할 때예요!"))
+            val urgentItems = itemsOf(urgentArr)
+            val ordered = urgentItems.withIndex().sortedByDescending { (_, u) ->
+                if (u.optString("level") == "high") 1 else 0
+            }
+            for ((idx, u) in ordered) {
+                val high = u.optString("level") == "high"
+                val tag = u.optString("tag", "긴급").ifBlank { "긴급" }
+                val title = u.optString("title", "").ifBlank { tag }
+                val detail = firstNonEmpty(u.optString("action", ""), u.optString("desc", ""))
+                val id = u.optString("id").ifBlank { "urgent-$idx" }
+                val icon = if (high) "⚡" else "📌"
+                priorities.add(
+                    Priority(
+                        id = id,
+                        source = "urgent",
+                        tone = Tone.URGENT,
+                        badge = if (high) "긴급" else "확인",
+                        text = "$icon $title",
+                        title = title,
+                        detail = detail,
+                        due = null,
+                        high = high,
+                        reminder = "$tag · $title"
+                    )
+                )
             }
         }
 
-        // ---- watches (active only) whose text mentions an upcoming date ----
-        val watchArr = json.optJSONArray("watches")
-        if (watchArr != null) {
-            for (i in 0 until watchArr.length()) {
-                val w = watchArr.optJSONObject(i) ?: continue
-                if (w.optString("state").contains("정지")) continue
-                val date = findDateToken(listOf(w.optString("detail", ""), w.optString("title", "")), today, 0L, 7L) ?: continue
-                val title = w.optString("title", "")
-                if (title.isEmpty()) continue
-                items.add(Due(date, "⏰ ${mmdd(date.toString())} $title", isDeadline = true, reminder = "$title 마감이 다가와요!"))
+        val duePriorities = ArrayList<Priority>()
+        for (r in dueReminders) {
+            val days = ChronoUnit.DAYS.between(today, r.due)
+            if (days < -30L || days > 3L) continue
+            val badge = if (days < 0L) "기한 지남" else "D-$days"
+            val text = "${r.icon} ${r.title}" + if (r.detail.isNotBlank()) " · ${r.detail}" else ""
+            val reminder = when {
+                days < 0L -> "${r.title} 기한이 지났어요!"
+                days == 0L -> "오늘 ${r.title} 마감이에요!"
+                days == 1L -> "내일 ${r.title} 마감이에요!"
+                else -> "${mmdd(r.due.toString())} ${r.title} 마감이에요!"
             }
+            duePriorities.add(
+                Priority(
+                    id = r.itemId,
+                    source = r.source,
+                    tone = Tone.WARN,
+                    badge = badge,
+                    text = text,
+                    title = r.title,
+                    detail = r.detail,
+                    due = r.due,
+                    high = false,
+                    reminder = reminder
+                )
+            )
         }
+        priorities.addAll(duePriorities)
+        val topPriorities = priorities.take(2)
+        val extraPriorityCount = (priorities.size - topPriorities.size).coerceAtLeast(0)
 
         // ---- active parcels: dedicated slot, never pushed out by schedule lines ----
         val parcels = ArrayList<JSONObject>()
@@ -184,38 +240,32 @@ object Summary {
         val parcelChip = if (parcelText.isEmpty()) "" else "📦 진행 중 택배 · $parcelText"
         val parcelCount = parcelEntries.size
 
-        // schedule / deadline items only — parcels live in their own slot
-        items.sortWith(compareBy<Due> { it.date }.thenBy { if (it.isDeadline) 1 else 0 })
-        val dueLines = items.map { it.text }
-
         // ---- mascot mood + speech bubble ----
-        val deadlines = items.filter { it.isDeadline }.sortedBy { it.date }
-        val overdueCrit = deadlines.firstOrNull { it.date.isBefore(today) }
-        val soonCrit = deadlines.firstOrNull {
-            !it.date.isBefore(today) && ChronoUnit.DAYS.between(today, it.date) <= 2L
+        val overdueCrit = duePriorities.firstOrNull { p ->
+            p.due != null && p.due.isBefore(today) && ChronoUnit.DAYS.between(p.due, today) <= 7L
         }
-        val nextEventMinutes = activeToday.mapNotNull { startMinutes(it) }.filter { it > nowMinutes }.minOrNull()
+        val soonDue = duePriorities.firstOrNull { p ->
+            p.due != null && !p.due.isBefore(today) && ChronoUnit.DAYS.between(today, p.due) <= 2L
+        }
+        val nextEventMinutes = remainingToday.mapNotNull { startMinutes(it) }.filter { it > nowMinutes }.minOrNull()
         val eventSoon = nextEventMinutes != null && nextEventMinutes - nowMinutes <= 60
 
         val mood = when {
-            overdueCrit != null || soonCrit != null || eventSoon -> Mood.URGENT
+            overdueCrit != null || soonDue != null || eventSoon -> Mood.URGENT
             now.hour in 6..17 -> Mood.DAY
             now.hour in 18..21 -> Mood.EVENING
             else -> Mood.NIGHT
         }
 
-        val tomorrow = upcoming.filter {
-            it.optString("state") != "done" &&
-                parseDate(it.optString("date"))?.let { d -> ChronoUnit.DAYS.between(today, d) == 1L } == true
-        }
+        val tomorrow = upcomingDated.filter { ChronoUnit.DAYS.between(today, it.second) == 1L }
         val scheduleBubble: String? = when {
-            overdueCrit != null -> overdueCrit.reminder.ifEmpty { overdueCrit.text + " 잊지 마세요!" }
-            soonCrit != null -> soonCrit.reminder.ifEmpty { soonCrit.text + " 잊지 마세요!" }
-            activeToday.isNotEmpty() -> "오늘 ${itemLabel(activeToday.first())} 있어요!"
+            overdueCrit != null -> overdueCrit.reminder
+            soonDue != null -> soonDue.reminder
+            remainingToday.isNotEmpty() -> "오늘 ${itemLabel(remainingToday.first())} 있어요!"
             tomorrow.isNotEmpty() -> {
-                val dayOff = tomorrow.firstOrNull { it.optString("title").contains("휴무") }
-                if (dayOff != null) "내일 ${dayOff.optString("title")}예요 🎉"
-                else "내일 ${tomorrow.first().optString("title")} 일정이 있어요!"
+                val dayOff = tomorrow.firstOrNull { it.first.optString("title").contains("휴무") }
+                if (dayOff != null) "내일 ${dayOff.first.optString("title")}예요 🎉"
+                else "내일 ${tomorrow.first().first.optString("title")} 일정이 있어요!"
             }
             else -> null
         }
@@ -225,6 +275,11 @@ object Summary {
             scheduleBubble != null -> scheduleBubble
             parcelLine.isNotEmpty() -> "택배 오고 있어요!\n$parcelLine"
             else -> "오늘은 여유로워요 ☕"
+        }
+        val bubbleTone = when {
+            overdueCrit != null || soonDue != null -> Tone.URGENT
+            duePriorities.any { it.due != null && ChronoUnit.DAYS.between(today, it.due) in 0..3 } -> Tone.WARN
+            else -> Tone.OK
         }
 
         // ---- Year Progress ----
@@ -244,37 +299,26 @@ object Summary {
 
         // ---- daily digest for the local alarm ----
         val digest = ArrayList<String>()
-        if (activeToday.isNotEmpty()) {
-            digest.add("📌 오늘 " + activeToday.take(3).joinToString(" · ") { itemLabel(it) })
+        if (remainingToday.isNotEmpty()) {
+            digest.add("📌 오늘 " + remainingToday.take(3).joinToString(" · ") { itemLabel(it) })
         }
-        val tomorrowItems = upcoming.filter {
-            parseDate(it.optString("date"))?.let { d -> ChronoUnit.DAYS.between(today, d) == 1L } == true
-        }
-        if (tomorrowItems.isNotEmpty()) {
-            digest.add("➡️ 내일 " + tomorrowItems.take(3).joinToString(" · ") { it.optString("title") })
+        if (tomorrow.isNotEmpty()) {
+            digest.add("➡️ 내일 " + tomorrow.take(3).joinToString(" · ") { it.first.optString("title") })
         }
         if (parcelChip.isNotEmpty()) digest.add(parcelChip)
-        if (buildings != null) {
-            for (i in 0 until buildings.length()) {
-                val b = buildings.optJSONObject(i) ?: continue
-                val bLabel = b.optString("label", "")
-                for (item in itemsOf(b.optJSONArray("items"))) {
-                    if (item.optString("state") != "unpaid") continue
-                    val due = parseDate(item.optString("due")) ?: continue
-                    val days = ChronoUnit.DAYS.between(today, due)
-                    if (days <= 2L) {
-                        val tag = when {
-                            days < 0L -> "${-days}일 지남"
-                            days == 0L -> "오늘"
-                            days == 1L -> "D-1"
-                            else -> "D-2"
-                        }
-                        val amount = (if (item.optBoolean("approx", false)) "약 " else "") +
-                            wonMan(item.optLong("amount", 0L))
-                        digest.add("💰 $bLabel ${item.optString("name")} $amount · $tag")
-                    }
-                }
+        for (r in dueReminders) {
+            val days = ChronoUnit.DAYS.between(today, r.due)
+            if (days < -7L || days > 2L) continue
+            // D-0/D-1 due lines are delivered by the dedicated due alarm when it is ON.
+            if (suppressDueDigest && (days == 0L || days == 1L)) continue
+            val tag = when {
+                days < 0L -> "${-days}일 지남"
+                days == 0L -> "오늘"
+                days == 1L -> "D-1"
+                else -> "D-2"
             }
+            val detail = if (r.detail.isBlank()) "" else " " + r.detail
+            digest.add("💰 ${r.title}$detail · $tag")
         }
         if (urgentArr != null) {
             for (i in 0 until urgentArr.length()) {
@@ -290,19 +334,101 @@ object Summary {
         return Result(
             weatherLine = weatherLine,
             shortWeather = shortWeather,
-            dueLines = dueLines,
+            priorities = priorities,
+            topPriorities = topPriorities,
+            extraPriorityCount = extraPriorityCount,
+            todayLine = todayLine,
+            todayRemainingCount = remainingToday.size,
             parcelLine = parcelLine,
             parcelChip = parcelChip,
             parcelCount = parcelCount,
             bubbleText = bubbleText,
+            bubbleTone = bubbleTone,
             yearLabel = yearLabel,
             yearCheer = yearCheer,
             yearPermille = permille,
             yearPercent = pct,
             mood = mood,
             updatedLabel = updatedLabel,
-            digestLines = digest
+            digestLines = digest,
+            dueReminders = dueReminders
         )
+    }
+
+    /**
+     * All dated obligations (`due`): settlement unpaid items with `due`, projects with
+     * `due`/`deadline`, and `deadlines[]` items. Sorted by due date.
+     */
+    fun dueReminders(json: JSONObject, today: LocalDate): List<DueReminder> {
+        val out = ArrayList<DueReminder>()
+        val seen = HashSet<String>()
+
+        fun add(itemId: String, due: LocalDate, title: String, detail: String, icon: String, source: String) {
+            val id = itemId.ifBlank { title.ifBlank { source } }
+            if (!seen.add("$id@$due")) return
+            out.add(DueReminder(id, due, title, detail, icon, source))
+        }
+
+        // settlement unpaid items with a due date
+        val settlement = json.optJSONObject("settlement")
+        val buildings = settlement?.optJSONArray("buildings")
+        if (buildings != null) {
+            for (i in 0 until buildings.length()) {
+                val b = buildings.optJSONObject(i) ?: continue
+                val bLabel = b.optString("label", "").ifBlank { b.optString("id", "") }
+                val bId = b.optString("id", "")
+                for (item in itemsOf(b.optJSONArray("items"))) {
+                    if (item.optString("state") == "paid" || item.optString("state") == "done") continue
+                    val due = parseDate(item.optString("due")) ?: continue
+                    val name = item.optString("name", "")
+                    val amount = item.optLong("amount", 0L)
+                    val amountText = if (amount > 0L) {
+                        (if (item.optBoolean("approx", false)) "약 " else "") + wonMan(amount)
+                    } else ""
+                    val id = item.optString("id").ifBlank { "settle-$bId-${name.ifBlank { i.toString() }}" }
+                    add(id, due, "$bLabel $name 입금".trim(), amountText, "🏠", "settlement")
+                }
+            }
+        }
+
+        // projects with a due / deadline
+        val projects = json.optJSONArray("projects")
+        if (projects != null) {
+            for (i in 0 until projects.length()) {
+                val p = projects.optJSONObject(i) ?: continue
+                val rawDue = firstNonEmpty(p.optString("due", ""), p.optString("deadline", ""))
+                val due = parseDate(rawDue)
+                    ?: findDateToken(listOf(rawDue), today, -7L, 366L)
+                    ?: continue
+                val title = p.optString("title", "").ifBlank { "프로젝트" }
+                val id = p.optString("id").ifBlank { "project-$i" }
+                val icon = p.optString("icon", "").ifBlank { "📁" }
+                add(id, due, title, p.optString("status", ""), icon, "project")
+            }
+        }
+
+        // deadlines[] (future schema)
+        val deadlines = json.optJSONArray("deadlines")
+        if (deadlines != null) {
+            for (i in 0 until deadlines.length()) {
+                val d = deadlines.optJSONObject(i) ?: continue
+                val due = parseDate(d.optString("due"))
+                    ?: parseDate(d.optString("deadline"))
+                    ?: parseDate(d.optString("date"))
+                    ?: findDateToken(
+                        listOf(d.optString("due", ""), d.optString("desc", ""), d.optString("memo", "")),
+                        today, -7L, 366L
+                    )
+                    ?: continue
+                val title = d.optString("title", "").ifBlank { "기한" }
+                val detail = firstNonEmpty(d.optString("memo", ""), d.optString("desc", ""))
+                val id = d.optString("id").ifBlank { "deadline-$i" }
+                val icon = d.optString("icon", "").ifBlank { "⏰" }
+                add(id, due, title, detail, icon, "deadline")
+            }
+        }
+
+        return out.sortedWith(compareBy({ it.due }, { it.title }, { it.itemId }))
     }
 
     /** Elapsed share of the current calendar year (leap years handled automatically). */
@@ -343,6 +469,17 @@ object Summary {
         if (time.isEmpty() || time == "종일") return null
         val m = Regex("(\\d{1,2}):(\\d{2})").find(time.substringBefore("~")) ?: return null
         return m.groupValues[1].toInt() * 60 + m.groupValues[2].toInt()
+    }
+
+    /** True when the event's end time (last HH:MM in `time`) has already passed. */
+    private fun isEventOver(item: JSONObject, nowMinutes: Int): Boolean {
+        val time = item.optString("time", "").trim()
+        if (time.isEmpty() || time == "종일") return false
+        val matches = Regex("(\\d{1,2}):(\\d{2})").findAll(time).toList()
+        if (matches.isEmpty()) return false
+        val end = matches.last()
+        val endMinutes = end.groupValues[1].toInt() * 60 + end.groupValues[2].toInt()
+        return nowMinutes > endMinutes
     }
 
     private val DATE_TOKEN = Regex("(?:(\\d{4})\\s*[-./]\\s*)?(\\d{1,2})\\s*[-/.월]\\s*(\\d{1,2})\\s*일?")

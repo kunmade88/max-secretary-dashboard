@@ -10,6 +10,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import org.json.JSONObject
 import java.time.Duration
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
@@ -17,6 +18,7 @@ import java.util.concurrent.TimeUnit
 object SyncScheduler {
     private const val PERIODIC_NAME = "secretary-periodic-sync"
     private const val ALARM_NAME = "secretary-alarm-check"
+    private const val DUE_NAME = "secretary-due-alarm"
     private const val TAG = "secretary"
 
     /** Hourly background sync while a network is available. */
@@ -56,6 +58,42 @@ object SyncScheduler {
             .build()
         val policy = if (append) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE
         wm.enqueueUniqueWork(ALARM_NAME, policy, request)
+    }
+
+    /**
+     * Schedules one one-time due-alarm worker at the next D-1 19:00 / D-day morning
+     * trigger computed from the cached data.json. Cancels it when the toggle is OFF or
+     * nothing is due. Called from app launch, every sync, toggle changes and the worker.
+     */
+    fun scheduleDueAlarmCheck(ctx: Context) {
+        val wm = WorkManager.getInstance(ctx)
+        if (!Prefs.dueAlarmEnabled(ctx)) {
+            wm.cancelUniqueWork(DUE_NAME)
+            return
+        }
+        val cached = Prefs.cachedJson(ctx) ?: run {
+            wm.cancelUniqueWork(DUE_NAME)
+            return
+        }
+        val now = ZonedDateTime.now(Summary.KST)
+        val reminders = try {
+            Summary.dueReminders(JSONObject(cached), now.toLocalDate())
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val next = DueAlarmLogic.nextTrigger(
+            reminders, now, Prefs.alarmHour(ctx), Prefs.alarmMinute(ctx), Prefs.sentDueKeys(ctx)
+        )
+        if (next == null) {
+            wm.cancelUniqueWork(DUE_NAME)
+            return
+        }
+        val delay = Duration.between(now, next.at).toMillis().coerceAtLeast(1000L)
+        val request = OneTimeWorkRequestBuilder<DueWorker>()
+            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+            .addTag(TAG)
+            .build()
+        wm.enqueueUniqueWork(DUE_NAME, ExistingWorkPolicy.REPLACE, request)
     }
 
     /** Immediate one-time refresh (widget ↻ button, app button). */
