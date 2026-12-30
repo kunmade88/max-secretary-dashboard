@@ -19,6 +19,7 @@ object SyncScheduler {
     private const val PERIODIC_NAME = "secretary-periodic-sync"
     private const val ALARM_NAME = "secretary-alarm-check"
     private const val DUE_NAME = "secretary-due-alarm"
+    private const val NOW_NAME = "secretary-now-sync"
     private const val TAG = "secretary"
 
     /** Hourly background sync while a network is available. */
@@ -77,7 +78,7 @@ object SyncScheduler {
         }
         val now = ZonedDateTime.now(Summary.KST)
         val reminders = try {
-            Summary.dueReminders(JSONObject(cached), now.toLocalDate())
+            Summary.dueReminders(JSONObject(cached), now.toLocalDate(), Prefs.dismissedBriefKeys(ctx))
         } catch (e: Exception) {
             emptyList()
         }
@@ -96,12 +97,16 @@ object SyncScheduler {
         wm.enqueueUniqueWork(DUE_NAME, ExistingWorkPolicy.REPLACE, request)
     }
 
-    /** Immediate one-time refresh (widget ↻ button, app button). */
+    /**
+     * Immediate one-time refresh (widget ↻ button, app open, MY_PACKAGE_REPLACED).
+     * Unique + KEEP so a burst of triggers collapses into a single sync and never
+     * cancels a sync that is already running.
+     */
     fun triggerSyncNow(ctx: Context) {
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
             .addTag(TAG)
             .build()
-        WorkManager.getInstance(ctx).enqueue(request)
+        WorkManager.getInstance(ctx).enqueueUniqueWork(NOW_NAME, ExistingWorkPolicy.KEEP, request)
     }
 
     fun millisUntilNextAlarm(hour: Int, minute: Int): Long {

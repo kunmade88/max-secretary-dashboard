@@ -10,40 +10,63 @@
     <color name="st_warn">#E39A2B</color>
     <color name="st_urgent">#E0453B</color>
 
-    <color name="st_ok_bg">#E9F7F1</color>
+    <color name="st_ok_bg">#E4F5EE</color>
     <color name="st_ok_bd">#BFE6D6</color>
     <color name="st_ok_text">#1F7D5C</color>
 
-    <color name="st_warn_bg">#FFF4E2</color>
+    <color name="st_warn_bg">#FCEBD0</color>
     <color name="st_warn_bd">#F3D7AC</color>
-    <color name="st_warn_text">#A9711A</color>
+    <color name="st_warn_text">#A3610E</color>
 
-    <color name="st_urgent_bg">#FEEBE9</color>
+    <color name="st_urgent_bg">#FCE4E1</color>
     <color name="st_urgent_bd">#F7C9C3</color>
     <color name="st_urgent_text">#C7342B</color>
 
     <!-- text on the solid urgent badge -->
     <color name="st_on_urgent">#FFFFFF</color>
 
-    <!-- Widget colors (overridden in values-night) -->
-    <color name="widget_bg">#EBF4FF</color>
-    <color name="widget_bubble">#FFFFFF</color>
-    <color name="widget_text">#1F2A3C</color>
-    <color name="widget_muted">#6E809B</color>
-    <color name="widget_stroke">#334F8DF7</color>
-    <color name="widget_track">#1F4F8DF7</color>
-    <color name="widget_progress_start">#8FC1FF</color>
-    <color name="widget_progress_end">#4F8DF7</color>
+    <!-- Widget v1.5 premium surface (overridden in values-night) -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_border">#E5EAF2</color>
+    <color name="widget_text">#1A2233</color>
+    <color name="widget_muted">#7A8BA3</color>
+    <color name="widget_track">#E8EEF7</color>
+    <color name="widget_progress">#2563EB</color>
+    <color name="widget_refresh_bg">#EEF4FF</color>
+    <color name="widget_refresh_tint">#2563EB</color>
 
-    <!-- Active parcel chip (overridden in values-night) -->
+    <!-- Slim tinted rows (12dp radius, no stroke) -->
+    <color name="row_urgent_bg">#FEF1EF</color>
+    <color name="row_warn_bg">#FFF6E8</color>
+    <color name="row_ok_bg">#EEF8F3</color>
+    <color name="row_blue_bg">#EEF4FF</color>
+
+    <!-- Emoji icon boxes on the app briefing rows -->
+    <color name="ic_box_urgent">#FCE1DD</color>
+    <color name="ic_box_warn">#FBE8CB</color>
+    <color name="ic_box_ok">#D9F0E5</color>
+    <color name="ic_box_blue">#DCE9FF</color>
+    <color name="ic_box_none">#F1ECE2</color>
+
+    <!-- Parcel / time pill (blue accent) -->
+    <color name="row_none_bg">#F6F8FB</color>
+    <color name="neutral_bg">#EDF1F7</color>
+    <color name="pill_blue_bg">#E1ECFF</color>
+    <color name="pill_blue_text">#2563EB</color>
+
+    <!-- legacy widget colors kept for the app card -->
+    <color name="widget_bubble">#FFFFFF</color>
+    <color name="widget_stroke">#E5EAF2</color>
+
+    <!-- Active parcel chip (app screen) -->
     <color name="parcel_chip_bg">#E1EEFF</color>
-    <color name="parcel_chip_text">#2F6FE0</color>
+    <color name="parcel_chip_text">#2563EB</color>
 
     <!-- App screen colors (soft sky tint) -->
     <color name="ui_bg">#F3F8FF</color>
     <color name="ui_card">#FFFFFF</color>
     <color name="ui_bubble">#FFFFFF</color>
-    <color name="ui_text">#1F2A3C</color>
+    <color name="ui_text">#1A2233</color>
     <color name="ui_muted">#6E809B</color>
     <color name="ui_card_line">#DCE8FB</color>
     <color name="ui_track">#DCE9FC</color>

@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">맥스 비서실</string>
     <string name="widget_label">맥스 비서실 위젯</string>
-    <string name="widget_description">맥스 캐릭터가 긴급·마감(최대 2건 +N건)·오늘 일정을 상태 색으로 알려 주고, 진행 중 택배·Year Progress·날씨를 함께 보여 줘요. 기한은 전날 저녁·당일 아침에 알람으로도 알려 드려요.</string>
+    <string name="widget_description">☀️ 오늘 브리핑: 긴급·마감 임박(최대 2건 +N건)·오늘 일정·진행 중 택배를 한눈에 보여 주고, 맨 아래 Year Progress 바와 갱신 시각을 보여 줘요. 앱에서 × 눌러 제외한 항목은 위젯과 알람에서도 빠져요.</string>
 </resources>

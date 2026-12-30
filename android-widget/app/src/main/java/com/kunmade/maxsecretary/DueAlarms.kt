@@ -41,7 +41,7 @@ object DueAlarms {
         if (!Prefs.dueAlarmEnabled(ctx)) return 0
         val cached = Prefs.cachedJson(ctx) ?: return 0
         val reminders: List<Summary.DueReminder> = try {
-            Summary.dueReminders(JSONObject(cached), now.toLocalDate())
+            Summary.dueReminders(JSONObject(cached), now.toLocalDate(), Prefs.dismissedBriefKeys(ctx))
         } catch (e: Exception) {
             emptyList()
         }

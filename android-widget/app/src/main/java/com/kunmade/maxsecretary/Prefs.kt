@@ -14,6 +14,7 @@ object Prefs {
     private const val KEY_LAST_NOTIFIED = "last_notified_date"
     private const val KEY_DUE_ALARM_ENABLED = "due_alarm_enabled"
     private const val KEY_DUE_SENT_KEYS = "due_sent_keys"
+    private const val KEY_DISMISSED_BRIEF_KEYS = "dismissed_brief_keys"
 
     private fun sp(ctx: Context): SharedPreferences =
         ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -70,5 +71,29 @@ object Prefs {
 
     fun setSentDueKeys(ctx: Context, keys: Set<String>) {
         sp(ctx).edit().putStringSet(KEY_DUE_SENT_KEYS, keys).apply()
+    }
+
+    // ---- v1.5 ☀️ 오늘 브리핑 row dismissals (same stable keys as the web dashboard) ----
+
+    /** Stable brief keys the user excluded with the × button: urgent:… · due:… · cal:… · parcel:…. */
+    fun dismissedBriefKeys(ctx: Context): Set<String> =
+        sp(ctx).getStringSet(KEY_DISMISSED_BRIEF_KEYS, emptySet())?.toSet() ?: emptySet()
+
+    fun setDismissedBriefKeys(ctx: Context, keys: Set<String>) {
+        sp(ctx).edit().putStringSet(KEY_DISMISSED_BRIEF_KEYS, keys).apply()
+    }
+
+    fun addDismissedBriefKey(ctx: Context, key: String) {
+        if (key.isBlank()) return
+        setDismissedBriefKeys(ctx, dismissedBriefKeys(ctx) + key)
+    }
+
+    fun removeDismissedBriefKey(ctx: Context, key: String) {
+        if (key.isBlank()) return
+        setDismissedBriefKeys(ctx, dismissedBriefKeys(ctx) - key)
+    }
+
+    fun clearDismissedBriefKeys(ctx: Context) {
+        sp(ctx).edit().remove(KEY_DISMISSED_BRIEF_KEYS).apply()
     }
 }

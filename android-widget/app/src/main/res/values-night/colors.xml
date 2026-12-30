@@ -1,17 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_bg">#1D2636</color>
-    <color name="widget_bubble">#273447</color>
+    <!-- Widget v1.5 premium surface (night) -->
+    <color name="widget_bg">#161B26</color>
+    <color name="widget_border">#283142</color>
     <color name="widget_text">#EDF3FF</color>
-    <color name="widget_muted">#9FB0C9</color>
-    <color name="widget_stroke">#334F8DF7</color>
-    <color name="widget_track">#33FFFFFF</color>
-    <color name="widget_progress_start">#8FC1FF</color>
-    <color name="widget_progress_end">#5B9BFF</color>
-    <color name="parcel_chip_bg">#233A5C</color>
-    <color name="parcel_chip_text">#9CC3FF</color>
+    <color name="widget_muted">#93A3BC</color>
+    <color name="widget_track">#2A3345</color>
+    <color name="widget_progress">#6FA8FF</color>
+    <color name="widget_refresh_bg">#1F2B40</color>
+    <color name="widget_refresh_tint">#8FB6FF</color>
 
-    <!-- Status tones on the dark widget surface (#1D2636/#273447).
+    <color name="row_urgent_bg">#2C1C1E</color>
+    <color name="row_warn_bg">#2C2517</color>
+    <color name="row_ok_bg">#14281F</color>
+    <color name="row_blue_bg">#17263E</color>
+
+    <color name="ic_box_urgent">#3A2322</color>
+    <color name="ic_box_warn">#3A2F1A</color>
+    <color name="ic_box_ok">#19382C</color>
+    <color name="ic_box_blue">#1D3050</color>
+    <color name="ic_box_none">#262E3D</color>
+
+    <color name="row_none_bg">#1C2433</color>
+    <color name="neutral_bg">#263044</color>
+    <color name="pill_blue_bg">#1E3355</color>
+    <color name="pill_blue_text">#8FB8FF</color>
+
+    <color name="widget_bubble">#273447</color>
+    <color name="widget_stroke">#283142</color>
+
+    <color name="parcel_chip_bg">#1E3355</color>
+    <color name="parcel_chip_text">#8FB8FF</color>
+
+    <!-- Status tones on the dark widget surface (#161B26).
          st_ok/st_warn/st_urgent tokens stay the same; these are the tinted surfaces and
          text shades that keep >= 4.5:1 text contrast in dark mode. -->
     <color name="st_ok_bg">#12362B</color>

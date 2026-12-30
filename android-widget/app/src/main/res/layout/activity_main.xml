@@ -89,51 +89,80 @@
                 android:progressDrawable="@drawable/app_year_progress" />
         </LinearLayout>
 
-        <!-- dated items / deadlines -->
+        <!-- ☀️ 오늘 브리핑 (한눈에) — web 1:1 · 각 줄 × 제외 · 제외한 항목 복구 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:background="@drawable/card_bg"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="14dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="☀️ 오늘 브리핑"
-                android:textColor="@color/point_blue"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvSchedule"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:lineSpacingExtra="4dp"
-                android:text="↻ 지금 새로고침을 눌러 데이터를 받아 오세요."
-                android:textColor="@color/ui_text"
-                android:textSize="14sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:text="☀️ 오늘 브리핑"
+                    android:textColor="@color/ui_text"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBriefDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/badge_neutral"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:paddingStart="9dp"
+                    android:paddingTop="3dp"
+                    android:paddingEnd="9dp"
+                    android:paddingBottom="3dp"
+                    android:text="12/30 (수)"
+                    android:textColor="@color/ui_muted"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/llBrief"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:orientation="vertical" />
 
             <TextView
-                android:id="@+id/tvParcels"
+                android:id="@+id/tvDismissedToggle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/app_parcel_chip"
-                android:ellipsize="end"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
                 android:fontFamily="sans-serif-medium"
-                android:maxLines="2"
-                android:paddingStart="12dp"
-                android:paddingTop="9dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="9dp"
-                android:text="📦 진행 중 택배 · Temu ~01/10 도착 예정"
-                android:textColor="@color/parcel_chip_text"
-                android:textSize="13.5sp"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="제외한 항목 보기"
+                android:textColor="@color/ui_muted"
+                android:textSize="12sp"
                 android:textStyle="bold"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/llDismissed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
                 android:visibility="gone" />
 
             <TextView

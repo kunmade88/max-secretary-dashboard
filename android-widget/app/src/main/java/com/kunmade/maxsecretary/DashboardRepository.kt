@@ -26,11 +26,12 @@ object DashboardRepository {
     private val UPDATED_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
     fun fetch(now: ZonedDateTime = ZonedDateTime.now(Summary.KST)): JSONObject? {
-        val stamp = System.currentTimeMillis().toString()
-        val data = parseData(getText("$DATA_URL?t=$stamp"))
+        // ?t= cache-buster + no-store headers so a fresh data.json is never masked by an old cache
+        val stamp = System.nanoTime().toString()
+        val data = parseData(getText("$DATA_URL?t=$stamp&v=${now.toLocalDate()}"))
         if (data != null && !isStale(data, now)) return data
 
-        val html = getText("$INDEX_URL?t=$stamp")
+        val html = getText("$INDEX_URL?t=$stamp&v=${now.toLocalDate()}")
         val inline = if (html != null) extractInlineData(html) else null
         if (inline == null) return data
         if (data == null) return inline
@@ -90,9 +91,12 @@ object DashboardRepository {
             conn.connectTimeout = 10000
             conn.readTimeout = 15000
             conn.instanceFollowRedirects = true
+            conn.useCaches = false
             conn.setRequestProperty("Accept", "application/json, text/html;q=0.9, */*;q=0.5")
-            conn.setRequestProperty("Cache-Control", "no-cache")
-            conn.setRequestProperty("User-Agent", "MaxSecretaryWidget/1.3")
+            conn.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate")
+            conn.setRequestProperty("Pragma", "no-cache")
+            conn.setRequestProperty("Expires", "0")
+            conn.setRequestProperty("User-Agent", "MaxSecretaryWidget/1.5")
             if (conn.responseCode != 200) return null
             val sb = StringBuilder()
             BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { reader ->

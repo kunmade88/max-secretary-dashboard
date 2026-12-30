@@ -55,7 +55,12 @@ object NotificationHelper {
         val cached = Prefs.cachedJson(ctx) ?: return
         val digest: List<String> = try {
             // D-0/D-1 due lines are sent by the dedicated due alarm when it is ON
-            Summary.fromJson(JSONObject(cached), now, suppressDueDigest = Prefs.dueAlarmEnabled(ctx)).digestLines
+            Summary.fromJson(
+                JSONObject(cached),
+                now,
+                suppressDueDigest = Prefs.dueAlarmEnabled(ctx),
+                dismissed = Prefs.dismissedBriefKeys(ctx)
+            ).digestLines
         } catch (e: Exception) {
             emptyList()
         }
@@ -69,7 +74,7 @@ object NotificationHelper {
         val jsonStr = Prefs.cachedJson(ctx) ?: return false
         if (!hasPermission(ctx)) return false
         val digest: List<String> = try {
-            Summary.fromJson(JSONObject(jsonStr)).digestLines
+            Summary.fromJson(JSONObject(jsonStr), dismissed = Prefs.dismissedBriefKeys(ctx)).digestLines
         } catch (e: Exception) {
             emptyList()
         }

@@ -15,6 +15,8 @@ class WidgetProvider : AppWidgetProvider() {
         WidgetRenderer.updateAll(context)
         SyncScheduler.ensurePeriodic(context)
         SyncScheduler.scheduleDueAlarmCheck(context)
+        // launcher re-added / refreshed the widget: pull fresh data right away
+        SyncScheduler.triggerSyncNow(context)
     }
 
     override fun onEnabled(context: Context) {
@@ -30,10 +32,20 @@ class WidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == WidgetRenderer.ACTION_REFRESH) {
-            WidgetRenderer.showSyncing(context)
-            SyncScheduler.ensurePeriodic(context)
-            SyncScheduler.triggerSyncNow(context)
+        when (intent.action) {
+            WidgetRenderer.ACTION_REFRESH -> {
+                WidgetRenderer.showSyncing(context)
+                SyncScheduler.ensurePeriodic(context)
+                SyncScheduler.triggerSyncNow(context)
+            }
+            // v1.5: right after an overwrite update (APK install) drop the old cache view and
+            // sync immediately so the previous data's briefing rows never linger on the home screen.
+            Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                SyncScheduler.ensurePeriodic(context)
+                SyncScheduler.scheduleAlarmCheck(context)
+                SyncScheduler.scheduleDueAlarmCheck(context)
+                SyncScheduler.triggerSyncNow(context)
+            }
         }
     }
 }

@@ -20,11 +20,14 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
+import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowInsets
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Switch
 import android.widget.TextView
@@ -46,8 +49,10 @@ class MainActivity : Activity() {
     private lateinit var pbYear: ProgressBar
     private lateinit var tvSyncStatus: TextView
     private lateinit var tvWeather: TextView
-    private lateinit var tvSchedule: TextView
-    private lateinit var tvParcels: TextView
+    private lateinit var llBrief: LinearLayout
+    private lateinit var tvBriefDate: TextView
+    private lateinit var tvDismissedToggle: TextView
+    private lateinit var llDismissed: LinearLayout
     private lateinit var btnRefresh: Button
     private lateinit var btnNotify: Button
     private lateinit var btnPin: Button
@@ -60,6 +65,8 @@ class MainActivity : Activity() {
 
     private var updatingUi = false
     private var syncing = false
+    private var dismissedOpen = false
+    private val weekdaysKo = "월화수목금토일"
 
     // mascot animation state
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -110,8 +117,10 @@ class MainActivity : Activity() {
         pbYear = findViewById(R.id.pbYear)
         tvSyncStatus = findViewById(R.id.tvSyncStatus)
         tvWeather = findViewById(R.id.tvWeather)
-        tvSchedule = findViewById(R.id.tvSchedule)
-        tvParcels = findViewById(R.id.tvParcels)
+        llBrief = findViewById(R.id.llBrief)
+        tvBriefDate = findViewById(R.id.tvBriefDate)
+        tvDismissedToggle = findViewById(R.id.tvDismissedToggle)
+        llDismissed = findViewById(R.id.llDismissed)
         btnRefresh = findViewById(R.id.btnRefresh)
         btnNotify = findViewById(R.id.btnNotify)
         btnPin = findViewById(R.id.btnPin)
@@ -129,6 +138,10 @@ class MainActivity : Activity() {
         btnTime.setOnClickListener { pickTime() }
         btnPreset0830.setOnClickListener { setAlarmTime(8, 30) }
         btnPreset2000.setOnClickListener { setAlarmTime(20, 0) }
+        tvDismissedToggle.setOnClickListener {
+            dismissedOpen = !dismissedOpen
+            refreshUi()
+        }
         swAlarm.setOnCheckedChangeListener { _, checked ->
             if (updatingUi) return@setOnCheckedChangeListener
             Prefs.setAlarmEnabled(this, checked)
@@ -150,6 +163,10 @@ class MainActivity : Activity() {
             val msg = if (checked) "기한 맞춤 알람 사용 · D-1 19:00 · 당일 ${timeLabel()}" else "기한 맞춤 알람 꺼짐"
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
+
+        // v1.5: opening the app always pulls the freshest data.json right away
+        // (stale cache is never left on screen after an update).
+        doRefresh(silent = true)
     }
 
     override fun onResume() {
@@ -257,43 +274,185 @@ class MainActivity : Activity() {
         Summary.Tone.OK -> ContextCompat.getColor(this, R.color.st_ok_text)
     }
 
-    /** ☀️ Today briefing: top 2 priorities (3 status colors) + "+N건" + today's schedule line. */
-    private fun buildBrief(r: Summary.Result): CharSequence {
-        val sb = SpannableStringBuilder()
-        if (r.priorities.isEmpty()) {
-            val s = sb.length
-            sb.append("● 정상  지금 급한 건 없어요 ✅")
-            sb.setSpan(ForegroundColorSpan(toneColor(Summary.Tone.OK)), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(StyleSpan(Typeface.BOLD), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.append("\n")
+    /** ☀️ 오늘 브리핑 (한눈에) — web 1:1 rows, each with × exclude · dismissed restore list. */
+    private fun briefDateLabel(now: ZonedDateTime): String =
+        String.format(Locale.US, "%d/%d (%s)", now.monthValue, now.dayOfMonth, weekdaysKo[now.dayOfWeek.value - 1])
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun rowBgRes(item: Summary.BriefItem): Int = when {
+        item.kind == "none" -> R.drawable.brief_row_none
+        item.tone == Summary.Tone.URGENT -> R.drawable.brief_row_urgent
+        item.tone == Summary.Tone.WARN -> R.drawable.brief_row_warn
+        item.kind == "parcel" -> R.drawable.brief_row_blue
+        else -> R.drawable.brief_row_ok
+    }
+
+    private fun iconBgRes(item: Summary.BriefItem): Int = when {
+        item.kind == "none" -> R.drawable.brief_ic_none
+        item.tone == Summary.Tone.URGENT -> R.drawable.brief_ic_urgent
+        item.tone == Summary.Tone.WARN -> R.drawable.brief_ic_warn
+        item.kind == "parcel" -> R.drawable.brief_ic_blue
+        else -> R.drawable.brief_ic_ok
+    }
+
+    private fun renderBrief(r: Summary.Result) {
+        tvBriefDate.text = briefDateLabel(ZonedDateTime.now(Summary.KST))
+        llBrief.removeAllViews()
+        val real = r.briefItems.filter { it.kind != "none" }
+        if (real.isEmpty() && r.dismissedBriefItems.isNotEmpty()) {
+            addBriefRow(
+                Summary.BriefItem("", "none", Summary.Tone.OK, false, "☀️", "보여 줄 브리핑 항목이 없어요", "", "")
+            )
         } else {
-            r.topPriorities.forEach { p ->
-                val s = sb.length
-                sb.append("● ${p.badge}")
-                sb.setSpan(ForegroundColorSpan(toneColor(p.tone)), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                sb.setSpan(StyleSpan(Typeface.BOLD), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                sb.append("  ")
-                val ts = sb.length
-                sb.append(p.text)
-                sb.setSpan(StyleSpan(Typeface.BOLD), ts, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                sb.append("\n")
-            }
-            if (r.extraPriorityCount > 0) {
-                val s = sb.length
-                sb.append("＋${r.extraPriorityCount}건 더 있어요")
-                sb.setSpan(
-                    ForegroundColorSpan(ContextCompat.getColor(this, R.color.ui_muted)),
-                    s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                sb.setSpan(RelativeSizeSpan(0.92f), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                sb.append("\n")
-            }
+            r.briefItems.forEach { addBriefRow(it) }
         }
-        val ts = sb.length
-        sb.append(r.todayLine)
-        sb.setSpan(ForegroundColorSpan(toneColor(Summary.Tone.OK)), ts, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        sb.setSpan(StyleSpan(Typeface.BOLD), ts, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        return sb
+        val dm = r.dismissedBriefItems
+        if (dm.isEmpty()) {
+            dismissedOpen = false
+            tvDismissedToggle.visibility = View.GONE
+            llDismissed.visibility = View.GONE
+            llDismissed.removeAllViews()
+            return
+        }
+        tvDismissedToggle.visibility = View.VISIBLE
+        tvDismissedToggle.text = if (dismissedOpen) {
+            "제외한 항목 ${dm.size}건 숨기기 ▴"
+        } else {
+            "제외한 항목 ${dm.size}건 보기 ▾"
+        }
+        llDismissed.visibility = if (dismissedOpen) View.VISIBLE else View.GONE
+        llDismissed.removeAllViews()
+        if (dismissedOpen) {
+            dm.forEach { addDismissedRow(it) }
+            val all = TextView(this).apply {
+                text = "전체 복구"
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.ui_muted))
+                gravity = Gravity.END
+                setPadding(dp(10), dp(8), dp(10), dp(4))
+                setOnClickListener { restoreAllBrief() }
+            }
+            llDismissed.addView(
+                all,
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            )
+        }
+    }
+
+    private fun renderBriefEmpty(message: String) {
+        tvBriefDate.text = briefDateLabel(ZonedDateTime.now(Summary.KST))
+        llBrief.removeAllViews()
+        addBriefRow(Summary.BriefItem("", "none", Summary.Tone.OK, false, "☀️", message, "", ""))
+        dismissedOpen = false
+        tvDismissedToggle.visibility = View.GONE
+        llDismissed.visibility = View.GONE
+        llDismissed.removeAllViews()
+    }
+
+    private fun addBriefRow(item: Summary.BriefItem) {
+        val row = LayoutInflater.from(this).inflate(R.layout.item_brief_row, llBrief, false)
+        row.setBackgroundResource(rowBgRes(item))
+        val icon = row.findViewById<TextView>(R.id.tvBriefIcon)
+        icon.setBackgroundResource(iconBgRes(item))
+        icon.text = item.icon
+        row.findViewById<TextView>(R.id.tvBriefTitle).text = item.title
+        val sub = row.findViewById<TextView>(R.id.tvBriefSub)
+        if (item.sub.isBlank()) {
+            sub.visibility = View.GONE
+        } else {
+            sub.visibility = View.VISIBLE
+            sub.text = item.sub
+        }
+        val badge = row.findViewById<TextView>(R.id.tvBriefBadge)
+        if (item.badge.isBlank()) {
+            badge.visibility = View.GONE
+        } else {
+            badge.visibility = View.VISIBLE
+            badge.text = item.badge
+            val bg: Int
+            val fg: Int
+            when {
+                item.tone == Summary.Tone.URGENT && item.soft -> {
+                    bg = R.drawable.badge_urgent_soft
+                    fg = R.color.st_urgent_text
+                }
+                item.tone == Summary.Tone.URGENT -> {
+                    bg = R.drawable.badge_urgent_solid
+                    fg = R.color.st_on_urgent
+                }
+                item.tone == Summary.Tone.WARN -> {
+                    bg = R.drawable.badge_warn
+                    fg = R.color.st_warn_text
+                }
+                item.kind == "parcel" -> {
+                    bg = R.drawable.badge_blue
+                    fg = R.color.pill_blue_text
+                }
+                else -> {
+                    bg = R.drawable.badge_ok
+                    fg = R.color.st_ok_text
+                }
+            }
+            badge.setBackgroundResource(bg)
+            badge.setTextColor(ContextCompat.getColor(this, fg))
+        }
+        val x = row.findViewById<TextView>(R.id.btnBriefDismiss)
+        if (item.key.isBlank() || item.kind == "none") {
+            x.visibility = View.GONE
+        } else {
+            x.visibility = View.VISIBLE
+            x.setOnClickListener { dismissBriefKey(item.key) }
+        }
+        llBrief.addView(row)
+    }
+
+    private fun addDismissedRow(item: Summary.BriefItem) {
+        val row = LayoutInflater.from(this).inflate(R.layout.item_dismissed_row, llDismissed, false)
+        row.findViewById<TextView>(R.id.tvDmTitle).text = item.lineText
+        val badge = row.findViewById<TextView>(R.id.tvDmBadge)
+        if (item.badge.isBlank()) {
+            badge.visibility = View.GONE
+        } else {
+            badge.text = item.badge
+        }
+        row.findViewById<TextView>(R.id.btnBriefRestore).setOnClickListener { restoreBriefKey(item.key) }
+        llDismissed.addView(row)
+    }
+
+    private fun dismissBriefKey(key: String) {
+        if (key.isBlank()) return
+        Prefs.addDismissedBriefKey(this, key)
+        afterBriefChange()
+        Toast.makeText(this, "브리핑에서 제외했어요 · 아래 '제외한 항목'에서 복구할 수 있어요", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun restoreBriefKey(key: String) {
+        if (key.isBlank()) return
+        Prefs.removeDismissedBriefKey(this, key)
+        afterBriefChange()
+    }
+
+    private fun restoreAllBrief() {
+        Prefs.clearDismissedBriefKeys(this)
+        dismissedOpen = false
+        afterBriefChange()
+    }
+
+    /** Redraw widget immediately + re-plan the due-date alarm targets + refresh the screen. */
+    private fun afterBriefChange() {
+        try {
+            WidgetRenderer.updateAll(this)
+        } catch (e: Exception) {
+            // ignore
+        }
+        try {
+            SyncScheduler.scheduleDueAlarmCheck(this)
+        } catch (e: Exception) {
+            // ignore
+        }
+        refreshUi()
     }
 
     private fun bindYear(now: ZonedDateTime) {
@@ -329,27 +488,22 @@ class MainActivity : Activity() {
             applyMoodAnimation(moodForHour(now))
             setBubble(now, "안녕하세요, 맥스예요!", String.format(Locale.US, "%d년도 %.1f%% 지나갔어요 🌱", now.year, Summary.yearProgress(now).second))
             tvWeather.text = "🌤 날씨 —"
-            tvSchedule.text = "↻ 지금 새로고침을 눌러 데이터를 받아 오세요."
-            tvParcels.visibility = View.GONE
+            renderBriefEmpty("↻ 지금 새로고침을 눌러 데이터를 받아 오세요.")
             return
         }
         try {
-            val r = Summary.fromJson(JSONObject(jsonStr), now, synced)
+            val r = Summary.fromJson(
+                JSONObject(jsonStr), now, synced,
+                dismissed = Prefs.dismissedBriefKeys(this)
+            )
             applyMoodAnimation(r.mood)
             setBubble(now, r.bubbleText, r.yearCheer, r.bubbleTone)
             tvWeather.text = "🌤 " + r.weatherLine
-            tvSchedule.text = buildBrief(r)
-            if (r.parcelChip.isBlank()) {
-                tvParcels.visibility = View.GONE
-            } else {
-                tvParcels.visibility = View.VISIBLE
-                tvParcels.text = r.parcelChip
-            }
+            renderBrief(r)
         } catch (e: Exception) {
             applyMoodAnimation(Summary.Mood.URGENT)
             setBubble(now, "저장된 데이터를 읽지 못했어요. 새로고침을 눌러 주세요.", r_yearCheer(now), Summary.Tone.URGENT)
-            tvSchedule.text = ""
-            tvParcels.visibility = View.GONE
+            renderBriefEmpty("저장된 데이터를 읽지 못했어요. 새로고침을 눌러 주세요.")
         }
     }
 
@@ -362,12 +516,14 @@ class MainActivity : Activity() {
         else -> Summary.Mood.NIGHT
     }
 
-    private fun doRefresh() {
+    private fun doRefresh(silent: Boolean = false) {
         if (syncing) return
         syncing = true
-        btnRefresh.isEnabled = false
-        btnRefresh.text = "⏳ 동기화 중…"
-        WidgetRenderer.showSyncing(this)
+        if (!silent) {
+            btnRefresh.isEnabled = false
+            btnRefresh.text = "⏳ 동기화 중…"
+            WidgetRenderer.showSyncing(this)
+        }
         Thread {
             val ok = runBlocking { SyncEngine.sync(applicationContext) }
             if (ok) {
@@ -380,11 +536,15 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 syncing = false
-                btnRefresh.isEnabled = true
-                btnRefresh.text = "🔄 지금 새로고침"
+                if (!silent) {
+                    btnRefresh.isEnabled = true
+                    btnRefresh.text = "🔄 지금 새로고침"
+                }
                 refreshUi()
-                val msg = if (ok) "새로고침 완료" else "불러오지 못했어요. 네트워크를 확인해 주세요."
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                if (!silent) {
+                    val msg = if (ok) "새로고침 완료" else "불러오지 못했어요. 네트워크를 확인해 주세요."
+                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                }
             }
         }.start()
     }

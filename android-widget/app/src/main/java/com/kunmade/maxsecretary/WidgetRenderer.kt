@@ -11,11 +11,12 @@ import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.time.ZonedDateTime
+import java.util.Locale
 
 object WidgetRenderer {
     const val ACTION_REFRESH = "com.kunmade.maxsecretary.action.REFRESH"
 
-    /** v1.4: at most 2 large priority rows; the rest fold into "+N건 더 보기". */
+    /** v1.5: 4 slim rows — at most 2 priority rows (+N건 folded), today row, active parcel row. */
     private const val MAX_PRIORITY_ROWS = 2
 
     fun updateAll(ctx: Context) {
@@ -37,15 +38,20 @@ object WidgetRenderer {
             val views = RemoteViews(ctx.packageName, R.layout.widget_small)
             bindClicks(ctx, views)
             val now = ZonedDateTime.now(Summary.KST)
-            bindYear(views, now)
+            bindYear(views, now.year.toString(), Summary.yearProgress(now))
             val cached = Prefs.cachedJson(ctx)
             if (cached != null) {
-                val result = Summary.fromJson(JSONObject(cached), now, Prefs.syncedAt(ctx))
-                bindMascot(views, result)
-                bindPriorities(ctx, views, result)
-                bindToday(views, result.todayLine)
-                bindParcel(views, result.parcelLine)
-                views.setTextViewText(R.id.tvFooter, result.updatedLabel)
+                try {
+                    val result = Summary.fromJson(
+                        JSONObject(cached), now, Prefs.syncedAt(ctx),
+                        dismissed = Prefs.dismissedBriefKeys(ctx)
+                    )
+                    bindResult(ctx, views, result)
+                } catch (e: Exception) {
+                    bindEmpty(ctx, views)
+                }
+            } else {
+                bindEmpty(ctx, views)
             }
             views.setTextViewText(R.id.tvWeather, "↻ 동기화 중…")
             for (id in ids) {
@@ -59,85 +65,81 @@ object WidgetRenderer {
     private fun buildViews(ctx: Context): RemoteViews {
         val views = RemoteViews(ctx.packageName, R.layout.widget_small)
         val now = ZonedDateTime.now(Summary.KST)
-        bindYear(views, now)
-
-        var weather = "탭하여 불러오기"
-        var footer = "최종 갱신 —"
+        bindYear(views, now.year.toString(), Summary.yearProgress(now))
         val cached = Prefs.cachedJson(ctx)
         if (cached == null) {
-            bindMood(views, Summary.Mood.DAY)
-            views.setTextViewText(R.id.tvBubble, "안녕하세요! ↻ 눌러서 새로고침 해 주세요")
-            bindPlaceholder(ctx, views, Summary.Tone.OK, "↻ 눌러서 새로고침해 주세요", "대기")
-            bindToday(views, "🗓 오늘 일정을 불러오면 여기에 보여요")
-            bindParcel(views, "")
+            bindEmpty(ctx, views)
         } else {
             try {
-                val result = Summary.fromJson(JSONObject(cached), now, Prefs.syncedAt(ctx))
-                weather = result.shortWeather
-                footer = result.updatedLabel
-                bindMascot(views, result)
-                bindPriorities(ctx, views, result)
-                bindToday(views, result.todayLine)
-                bindParcel(views, result.parcelLine)
+                val result = Summary.fromJson(
+                    JSONObject(cached), now, Prefs.syncedAt(ctx),
+                    dismissed = Prefs.dismissedBriefKeys(ctx)
+                )
+                bindResult(ctx, views, result)
             } catch (e: Exception) {
-                bindMood(views, Summary.Mood.URGENT)
-                views.setTextViewText(R.id.tvBubble, "데이터를 읽지 못했어요. ↻ 다시 시도")
-                bindPlaceholder(ctx, views, Summary.Tone.URGENT, "데이터를 읽지 못했어요 · ↻ 다시 시도", "긴급")
-                bindToday(views, "")
-                bindParcel(views, "")
+                bindError(ctx, views)
             }
         }
-        views.setTextViewText(R.id.tvWeather, weather)
-        views.setTextViewText(R.id.tvFooter, footer)
         bindClicks(ctx, views)
         return views
     }
 
-    private fun bindMascot(views: RemoteViews, result: Summary.Result) {
-        bindMood(views, result.mood)
-        views.setTextViewText(R.id.tvBubble, result.bubbleText)
+    /** Render one data.json snapshot into the widget (dismissed rows already filtered out). */
+    private fun bindResult(ctx: Context, views: RemoteViews, result: Summary.Result) {
+        views.setTextViewText(R.id.tvWeather, result.shortWeather)
+        bindPriorities(ctx, views, result)
+        bindToday(ctx, views, result.todayRow)
+        bindParcel(ctx, views, result.parcelRow)
+        bindYear(views, result.yearShort, result.yearPermille to result.yearPercent)
+        views.setTextViewText(R.id.tvFooter, result.updatedHm)
     }
 
-    private fun bindMood(views: RemoteViews, mood: Summary.Mood) {
-        val res = when (mood) {
-            Summary.Mood.DAY -> R.drawable.max_char_day
-            Summary.Mood.EVENING -> R.drawable.max_char_evening
-            Summary.Mood.NIGHT -> R.drawable.max_char_night
-            Summary.Mood.URGENT -> R.drawable.max_char_urgent
-        }
-        views.setImageViewResource(R.id.ivChar, res)
+    private fun bindEmpty(ctx: Context, views: RemoteViews) {
+        bindPriorityRow(ctx, views, 1, Summary.Tone.OK, false, "↻ 눌러서 새로고침해 주세요", "대기")
+        views.setViewVisibility(R.id.rowPriority2, View.GONE)
+        views.setViewVisibility(R.id.tvMore, View.GONE)
+        views.setViewVisibility(R.id.tvTodayBadge, View.GONE)
+        views.setTextViewText(R.id.tvToday, "🗓 오늘 일정을 불러오면 여기에 보여요")
+        views.setViewVisibility(R.id.rowParcel, View.GONE)
+        views.setTextViewText(R.id.tvWeather, "탭하여 불러오기")
+        views.setTextViewText(R.id.tvFooter, "—")
     }
 
-    /** Top 2 priorities with their 3-tone colors + "+N건 더 보기" when more are folded. */
+    private fun bindError(ctx: Context, views: RemoteViews) {
+        bindPriorityRow(ctx, views, 1, Summary.Tone.URGENT, true, "데이터를 읽지 못했어요 · ↻ 다시 시도", "긴급")
+        views.setViewVisibility(R.id.rowPriority2, View.GONE)
+        views.setViewVisibility(R.id.tvMore, View.GONE)
+        views.setViewVisibility(R.id.tvTodayBadge, View.GONE)
+        views.setTextViewText(R.id.tvToday, "🗓 오늘 일정을 불러오면 여기에 보여요")
+        views.setViewVisibility(R.id.rowParcel, View.GONE)
+        views.setTextViewText(R.id.tvWeather, "탭하여 불러오기")
+        views.setTextViewText(R.id.tvFooter, "—")
+    }
+
+    /** Top 2 priorities (dismissed excluded) with their 3-tone row/pill colors + "+N건" folded count. */
     private fun bindPriorities(ctx: Context, views: RemoteViews, result: Summary.Result) {
         val top = result.topPriorities.take(MAX_PRIORITY_ROWS)
         if (top.isEmpty()) {
-            bindRow(ctx, views, 1, Summary.Tone.OK, false, "지금 급한 건 없어요", "정상")
+            bindPriorityRow(ctx, views, 1, Summary.Tone.OK, false, "지금 급한 건 없어요", "정상")
             views.setViewVisibility(R.id.rowPriority2, View.GONE)
         } else {
-            bindRow(ctx, views, 1, top[0].tone, top[0].high, top[0].text, top[0].badge)
+            bindPriorityRow(ctx, views, 1, top[0].tone, top[0].high, top[0].text, top[0].badge)
             if (top.size > 1) {
                 views.setViewVisibility(R.id.rowPriority2, View.VISIBLE)
-                bindRow(ctx, views, 2, top[1].tone, top[1].high, top[1].text, top[1].badge)
+                bindPriorityRow(ctx, views, 2, top[1].tone, top[1].high, top[1].text, top[1].badge)
             } else {
                 views.setViewVisibility(R.id.rowPriority2, View.GONE)
             }
         }
         if (result.extraPriorityCount > 0) {
             views.setViewVisibility(R.id.tvMore, View.VISIBLE)
-            views.setTextViewText(R.id.tvMore, "+${result.extraPriorityCount}건 더 보기")
+            views.setTextViewText(R.id.tvMore, "+${result.extraPriorityCount}건")
         } else {
             views.setViewVisibility(R.id.tvMore, View.GONE)
         }
     }
 
-    private fun bindPlaceholder(ctx: Context, views: RemoteViews, tone: Summary.Tone, text: String, badge: String) {
-        bindRow(ctx, views, 1, tone, tone == Summary.Tone.URGENT, text, badge)
-        views.setViewVisibility(R.id.rowPriority2, View.GONE)
-        views.setViewVisibility(R.id.tvMore, View.GONE)
-    }
-
-    private fun bindRow(
+    private fun bindPriorityRow(
         ctx: Context,
         views: RemoteViews,
         index: Int,
@@ -151,9 +153,9 @@ object WidgetRenderer {
         val badgeId = if (index == 1) R.id.tvBadge1 else R.id.tvBadge2
 
         val rowBg = when (tone) {
-            Summary.Tone.URGENT -> R.drawable.priority_row_urgent
-            Summary.Tone.WARN -> R.drawable.priority_row_warn
-            Summary.Tone.OK -> R.drawable.priority_row_ok
+            Summary.Tone.URGENT -> R.drawable.brief_row_urgent
+            Summary.Tone.WARN -> R.drawable.brief_row_warn
+            Summary.Tone.OK -> R.drawable.brief_row_ok
         }
         views.setInt(rowId, "setBackgroundResource", rowBg)
 
@@ -161,11 +163,11 @@ object WidgetRenderer {
         val badgeColor: Int
         when {
             tone == Summary.Tone.URGENT && high -> {
-                badgeBg = R.drawable.badge_solid_urgent
+                badgeBg = R.drawable.badge_urgent_solid
                 badgeColor = R.color.st_on_urgent
             }
             tone == Summary.Tone.URGENT -> {
-                badgeBg = R.drawable.badge_soft_urgent
+                badgeBg = R.drawable.badge_urgent_soft
                 badgeColor = R.color.st_urgent_text
             }
             tone == Summary.Tone.WARN -> {
@@ -183,29 +185,45 @@ object WidgetRenderer {
         views.setTextViewText(textId, text)
     }
 
-    private fun bindToday(views: RemoteViews, line: String) {
-        if (line.isBlank()) {
-            views.setViewVisibility(R.id.tvToday, View.GONE)
+    /** Today schedule row: "🗓 경제공부" + green pill "22:00" (or next upcoming / none). */
+    private fun bindToday(ctx: Context, views: RemoteViews, row: Summary.BriefItem) {
+        views.setTextViewText(R.id.tvToday, row.lineText)
+        val badgeId = R.id.tvTodayBadge
+        if (row.badge.isBlank()) {
+            views.setViewVisibility(badgeId, View.GONE)
         } else {
-            views.setViewVisibility(R.id.tvToday, View.VISIBLE)
-            views.setTextViewText(R.id.tvToday, line)
+            views.setViewVisibility(badgeId, View.VISIBLE)
+            views.setInt(badgeId, "setBackgroundResource", R.drawable.badge_ok)
+            views.setTextColor(badgeId, ContextCompat.getColor(ctx, R.color.st_ok_text))
+            views.setTextViewText(badgeId, row.badge)
         }
     }
 
-    /** Dedicated slot for active parcels: always visible when there is one, GONE when none. */
-    private fun bindParcel(views: RemoteViews, line: String) {
-        if (line.isBlank()) {
-            views.setViewVisibility(R.id.tvParcel, View.GONE)
+    /** Active parcel slim row: visible only when an active (and not dismissed) parcel exists. */
+    private fun bindParcel(ctx: Context, views: RemoteViews, row: Summary.BriefItem?) {
+        if (row == null) {
+            views.setViewVisibility(R.id.rowParcel, View.GONE)
+            return
+        }
+        views.setViewVisibility(R.id.rowParcel, View.VISIBLE)
+        views.setTextViewText(R.id.tvParcel, row.lineText)
+        val badgeId = R.id.tvParcelBadge
+        if (row.badge.isBlank()) {
+            views.setViewVisibility(badgeId, View.GONE)
         } else {
-            views.setViewVisibility(R.id.tvParcel, View.VISIBLE)
-            views.setTextViewText(R.id.tvParcel, line)
+            views.setViewVisibility(badgeId, View.VISIBLE)
+            views.setInt(badgeId, "setBackgroundResource", R.drawable.badge_blue)
+            views.setTextColor(badgeId, ContextCompat.getColor(ctx, R.color.pill_blue_text))
+            views.setTextViewText(badgeId, row.badge)
         }
     }
 
-    private fun bindYear(views: RemoteViews, now: ZonedDateTime) {
-        val (permille, pct) = Summary.yearProgress(now)
+    /** Slim footer: 2026 · 6dp pill bar · 99.7% · updated HH:mm. */
+    private fun bindYear(views: RemoteViews, yearLabel: String, progress: Pair<Int, Double>) {
+        val (permille, pct) = progress
         views.setProgressBar(R.id.pbYear, 1000, permille, false)
-        views.setTextViewText(R.id.tvYear, String.format(java.util.Locale.US, "%d년 %.1f%%", now.year, pct))
+        views.setTextViewText(R.id.tvYear, yearLabel)
+        views.setTextViewText(R.id.tvYearPct, String.format(Locale.US, "%.1f%%", pct))
     }
 
     private fun bindClicks(ctx: Context, views: RemoteViews) {
@@ -220,8 +238,9 @@ object WidgetRenderer {
         )
         views.setOnClickPendingIntent(R.id.widget_root, openPi)
         views.setOnClickPendingIntent(R.id.tvTitle, openPi)
-        views.setOnClickPendingIntent(R.id.tvBubble, openPi)
-        views.setOnClickPendingIntent(R.id.tvParcel, openPi)
+        views.setOnClickPendingIntent(R.id.tvWeather, openPi)
+        views.setOnClickPendingIntent(R.id.rowToday, openPi)
+        views.setOnClickPendingIntent(R.id.rowParcel, openPi)
 
         val refreshIntent = Intent(ctx, WidgetProvider::class.java).setAction(ACTION_REFRESH)
         val refreshPi = PendingIntent.getBroadcast(
