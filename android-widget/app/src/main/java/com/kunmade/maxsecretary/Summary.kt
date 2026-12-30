@@ -269,11 +269,11 @@ object Summary {
             }
             else -> null
         }
-        // active parcel always gets a line in the bubble as well
+        // v1.4: bubble is hidden in the widget; keep it one short line for the app
+        // screen and never duplicate the parcel chip / priority rows.
         val bubbleText = when {
-            scheduleBubble != null && parcelLine.isNotEmpty() -> "$scheduleBubble\n$parcelLine"
             scheduleBubble != null -> scheduleBubble
-            parcelLine.isNotEmpty() -> "택배 오고 있어요!\n$parcelLine"
+            parcelLine.isNotEmpty() -> "택배 오고 있어요!"
             else -> "오늘은 여유로워요 ☕"
         }
         val bubbleTone = when {

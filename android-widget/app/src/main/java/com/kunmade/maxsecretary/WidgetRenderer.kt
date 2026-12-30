@@ -15,7 +15,7 @@ import java.time.ZonedDateTime
 object WidgetRenderer {
     const val ACTION_REFRESH = "com.kunmade.maxsecretary.action.REFRESH"
 
-    /** Priority rows shown large in the widget; the rest fold into "+N건". */
+    /** v1.4: at most 2 large priority rows; the rest fold into "+N건 더 보기". */
     private const val MAX_PRIORITY_ROWS = 2
 
     fun updateAll(ctx: Context) {
@@ -108,7 +108,7 @@ object WidgetRenderer {
         views.setImageViewResource(R.id.ivChar, res)
     }
 
-    /** Top 2 priorities with their 3-tone colors + "+N건" when more are folded. */
+    /** Top 2 priorities with their 3-tone colors + "+N건 더 보기" when more are folded. */
     private fun bindPriorities(ctx: Context, views: RemoteViews, result: Summary.Result) {
         val top = result.topPriorities.take(MAX_PRIORITY_ROWS)
         if (top.isEmpty()) {
@@ -125,7 +125,7 @@ object WidgetRenderer {
         }
         if (result.extraPriorityCount > 0) {
             views.setViewVisibility(R.id.tvMore, View.VISIBLE)
-            views.setTextViewText(R.id.tvMore, "+${result.extraPriorityCount}건")
+            views.setTextViewText(R.id.tvMore, "+${result.extraPriorityCount}건 더 보기")
         } else {
             views.setViewVisibility(R.id.tvMore, View.GONE)
         }
