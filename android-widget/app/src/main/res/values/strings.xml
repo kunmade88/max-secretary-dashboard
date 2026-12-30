@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">맥스 비서실</string>
     <string name="widget_label">맥스 비서실 위젯</string>
-    <string name="widget_description">날씨·오늘 일정·부동산 미입금·택배를 한눈에 보여 줘요.</string>
+    <string name="widget_description">맥스 캐릭터가 말풍선으로 오늘 일정·기한을 알려 주고, Year Progress와 날씨를 함께 보여 줘요.</string>
 </resources>

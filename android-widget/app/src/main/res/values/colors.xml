@@ -4,17 +4,25 @@
     <color name="point_blue_soft">#1F4F8DF7</color>
 
     <!-- Widget colors (overridden in values-night) -->
-    <color name="widget_bg">#FFFFFF</color>
-    <color name="widget_text">#23272F</color>
-    <color name="widget_muted">#7A808D</color>
-    <color name="widget_stroke">#1A23272F</color>
+    <color name="widget_bg">#EBF4FF</color>
+    <color name="widget_bubble">#FFFFFF</color>
+    <color name="widget_text">#1F2A3C</color>
+    <color name="widget_muted">#6E809B</color>
+    <color name="widget_stroke">#334F8DF7</color>
+    <color name="widget_track">#1F4F8DF7</color>
+    <color name="widget_progress_start">#8FC1FF</color>
+    <color name="widget_progress_end">#4F8DF7</color>
 
-    <!-- App screen colors (stays light like the dashboard) -->
-    <color name="ui_bg">#F5F1EA</color>
-    <color name="ui_card">#FFFDFA</color>
-    <color name="ui_text">#23272F</color>
-    <color name="ui_muted">#7A808D</color>
-    <color name="ui_card_line">#EAE2D6</color>
+    <!-- App screen colors (soft sky tint) -->
+    <color name="ui_bg">#F3F8FF</color>
+    <color name="ui_card">#FFFFFF</color>
+    <color name="ui_bubble">#FFFFFF</color>
+    <color name="ui_text">#1F2A3C</color>
+    <color name="ui_muted">#6E809B</color>
+    <color name="ui_card_line">#DCE8FB</color>
+    <color name="ui_track">#DCE9FC</color>
+    <color name="ui_progress_start">#8FC1FF</color>
+    <color name="ui_progress_end">#4F8DF7</color>
 
     <color name="ic_launcher_background">#4F8DF7</color>
 </resources>

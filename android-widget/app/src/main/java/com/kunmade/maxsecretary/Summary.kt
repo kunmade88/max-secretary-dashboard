@@ -2,6 +2,7 @@ package com.kunmade.maxsecretary
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -9,21 +10,40 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
  * Turns the dashboard data.json into compact lines for the widget and the daily alarm.
+ *
+ * v1.1: the widget only shows items that have a date/deadline, plus the mascot's
+ * speech bubble, the Year Progress bar and the weather line.
  */
 object Summary {
     val KST: ZoneId = ZoneId.of("Asia/Seoul")
 
+    enum class Mood { DAY, EVENING, NIGHT, URGENT }
+
     data class Result(
         val weatherLine: String,
-        val scheduleLines: List<String>,
-        val realEstateLine: String,
-        val parcelLine: String,
+        val shortWeather: String,
+        val dueLines: List<String>,
+        val bubbleText: String,
+        val yearLabel: String,
+        val yearCheer: String,
+        val yearPermille: Int,
+        val yearPercent: Double,
+        val mood: Mood,
         val updatedLabel: String,
         val digestLines: List<String>
+    )
+
+    /** One dated item. isDeadline = payment due / urgent / watch (not a calendar event, not a parcel). */
+    private data class Due(
+        val date: LocalDate,
+        val text: String,
+        val isDeadline: Boolean = false,
+        val reminder: String = ""
     )
 
     fun fromJson(
@@ -32,99 +52,163 @@ object Summary {
         syncedAtMillis: Long = 0L
     ): Result {
         val today = now.toLocalDate()
+        val nowMinutes = now.hour * 60 + now.minute
 
-        val weatherLine = buildWeather(json.optJSONObject("weather"))
+        val weather = json.optJSONObject("weather")
+        val weatherLine = buildWeather(weather)
+        val shortWeather = buildShortWeather(weather)
 
-        // ---- calendar ----
+        // ---- calendar (today + D-0..D-3) ----
         val cal = json.optJSONObject("calendar")
         val todayItems = itemsOf(cal?.optJSONArray("today"))
         val upcoming = itemsOf(cal?.optJSONArray("upcoming"))
         val activeToday = todayItems.filter { it.optString("state") != "done" }
 
-        val dated = ArrayList<Pair<JSONObject, LocalDate>>()
+        val items = ArrayList<Due>()
+        for (item in activeToday) {
+            items.add(Due(today, "오늘 " + itemLabel(item)))
+        }
+        val todayTitles = activeToday.map { it.optString("title") }.toSet()
+        val seen = HashSet<String>()
         for (item in upcoming) {
+            if (item.optString("state") == "done") continue
             val date = parseDate(item.optString("date")) ?: continue
-            dated.add(item to date)
-        }
-
-        val scheduleLines = ArrayList<String>()
-        scheduleLines.add(
-            if (activeToday.isNotEmpty()) "📅 오늘 " + activeToday.take(2).joinToString(" · ") { itemLabel(it) }
-            else "📅 오늘 일정 없음"
-        )
-
-        val withinTwoDays = dated.filter {
-            val diff = ChronoUnit.DAYS.between(today, it.second)
-            diff >= 0L && diff <= 2L
-        }
-        val nearestDate = withinTwoDays.minByOrNull { it.second }?.second
-        if (nearestDate != null) {
-            val diff = ChronoUnit.DAYS.between(today, nearestDate).toInt()
-            val sameDay = withinTwoDays.filter { it.second == nearestDate }.map { it.first }
-            val labels: List<String> = if (diff == 0) {
-                sameDay.filter { it.optString("state") != "done" }.take(2).map { itemLabel(it) }
-            } else {
-                sameDay.take(2).map { it.optString("title") }
+            val diff = ChronoUnit.DAYS.between(today, date)
+            if (diff < 0L || diff > 3L) continue
+            val title = item.optString("title", "")
+            if (diff == 0L && title in todayTitles) continue
+            if (!seen.add("${date}_$title")) continue
+            val time = item.optString("time", "")
+            val timePart = if (time.isEmpty() || time == "종일") "" else time.substringBefore("~") + " "
+            val dayWord = when (diff) {
+                0L -> "오늘"
+                1L -> "내일"
+                2L -> "모레"
+                else -> mmdd(item.optString("date"))
             }
-            if (labels.isNotEmpty()) {
-                scheduleLines.add("➡️ D-$diff " + labels.joinToString(" · "))
-            }
+            items.add(Due(date, "$dayWord $timePart$title"))
         }
 
-        // ---- real estate / settlement ----
+        // ---- settlement unpaid items that actually have a due date ----
         val settlement = json.optJSONObject("settlement")
-        val realEstate = json.optJSONObject("real_estate")
-        val reDate = mmdd(realEstate?.optString("updated_at") ?: "")
-        val realEstateLine: String = when {
-            settlement != null -> {
-                val current = settlement.optString("current", "")
-                val buildings = settlement.optJSONArray("buildings")
-                var building: JSONObject? = null
-                if (buildings != null) {
-                    for (i in 0 until buildings.length()) {
-                        val b = buildings.optJSONObject(i) ?: continue
-                        if (b.optString("id") == current) {
-                            building = b
-                            break
-                        }
+        val buildings = settlement?.optJSONArray("buildings")
+        if (buildings != null) {
+            for (i in 0 until buildings.length()) {
+                val b = buildings.optJSONObject(i) ?: continue
+                val bLabel = b.optString("label", "")
+                for (item in itemsOf(b.optJSONArray("items"))) {
+                    if (item.optString("state") != "unpaid") continue
+                    val due = parseDate(item.optString("due")) ?: continue
+                    val days = ChronoUnit.DAYS.between(today, due)
+                    if (days < -7L || days > 30L) continue
+                    val name = item.optString("name", "")
+                    val amount = item.optLong("amount", 0L)
+                    val amt = if (amount > 0L) {
+                        " " + (if (item.optBoolean("approx", false)) "약 " else "") + wonMan(amount)
+                    } else ""
+                    val text = if (days < 0L) {
+                        "⚠ ${mmdd(item.optString("due"))} 지남 · $bLabel $name 입금$amt"
+                    } else {
+                        "~${mmdd(item.optString("due"))} $bLabel $name 입금$amt"
                     }
-                    if (building == null && buildings.length() > 0) building = buildings.optJSONObject(0)
+                    items.add(Due(due, text, isDeadline = true, reminder = "$bLabel $name 입금일이 다가와요!"))
                 }
-                val items = itemsOf(building?.optJSONArray("items"))
-                val unpaid = items.filter { it.optString("state") == "unpaid" }
-                val sum = unpaid.sumOf { it.optLong("amount", 0L) }
-                val approx = unpaid.any { it.optBoolean("approx", false) }
-                val label = building?.optString("label")?.takeIf { it.isNotEmpty() } ?: (current + "동")
-                val head = if (unpaid.isEmpty()) {
-                    "$label 미입금 없음"
-                } else {
-                    "$label 미입금 " + (if (approx) "약 " else "") + wonMan(sum)
-                }
-                if (reDate.isNotEmpty()) "🏠 $head · 시세 $reDate" else "🏠 $head"
             }
-            realEstate != null -> if (reDate.isNotEmpty()) "🏠 시세 $reDate" else "🏠 시세 정보 있음"
-            else -> "🏠 부동산 정보 없음"
         }
 
-        // ---- parcels ----
-        val activeParcels = ArrayList<JSONObject>()
+        // ---- urgent items that carry a date/deadline ----
+        val urgentArr = json.optJSONArray("urgent")
+        if (urgentArr != null) {
+            for (i in 0 until urgentArr.length()) {
+                val u = urgentArr.optJSONObject(i) ?: continue
+                val explicit = firstNonEmpty(u.optString("due", ""), u.optString("deadline", ""), u.optString("date", ""))
+                val date = parseDate(explicit) ?: findDateToken(
+                    listOf(u.optString("desc", ""), u.optString("action", ""), u.optString("title", "")),
+                    today, -1L, 14L
+                ) ?: continue
+                val days = ChronoUnit.DAYS.between(today, date)
+                if (days < -1L || days > 14L) continue
+                val tag = u.optString("tag", "긴급")
+                val title = u.optString("title", "").ifEmpty { tag }
+                val head = when {
+                    days < 0L -> "지남"
+                    days == 0L -> "오늘"
+                    days == 1L -> "내일"
+                    else -> mmdd(date.toString())
+                }
+                items.add(Due(date, "🚨 $head $title", isDeadline = true, reminder = "$title 확인할 때예요!"))
+            }
+        }
+
+        // ---- watches (active only) whose text mentions an upcoming date ----
+        val watchArr = json.optJSONArray("watches")
+        if (watchArr != null) {
+            for (i in 0 until watchArr.length()) {
+                val w = watchArr.optJSONObject(i) ?: continue
+                if (w.optString("state").contains("정지")) continue
+                val date = findDateToken(listOf(w.optString("detail", ""), w.optString("title", "")), today, 0L, 7L) ?: continue
+                val title = w.optString("title", "")
+                if (title.isEmpty()) continue
+                items.add(Due(date, "⏰ ${mmdd(date.toString())} $title", isDeadline = true, reminder = "$title 마감이 다가와요!"))
+            }
+        }
+
+        // ---- active parcels with an eta ----
+        val parcels = ArrayList<JSONObject>()
         val parcelArr = json.optJSONArray("parcels")
         if (parcelArr != null) {
             for (i in 0 until parcelArr.length()) {
                 val p = parcelArr.optJSONObject(i) ?: continue
-                if (p.optString("state") == "active") activeParcels.add(p)
+                if (p.optString("state") == "active") parcels.add(p)
             }
         }
-        val parcelLine: String = if (activeParcels.isEmpty()) {
-            "📦 진행 중 택배 없음"
-        } else {
-            val parts = activeParcels.take(2).map { p ->
-                val name = parcelName(p.optString("title"))
-                val eta = mmdd(p.optString("eta"))
-                if (eta.isNotEmpty()) "$name $eta" else name
-            }
-            "📦 진행 중 ${activeParcels.size} · " + parts.joinToString(", ")
+        for (p in parcels) {
+            val eta = parseDate(p.optString("eta")) ?: continue
+            val name = parcelName(p.optString("title"))
+            if (name.isEmpty()) continue
+            items.add(Due(eta, "📦 $name ~${mmdd(eta.toString())}", reminder = "$name 택배 ~${mmdd(eta.toString())} 도착 예정이에요!"))
         }
+
+        items.sortWith(compareBy<Due> { it.date }.thenBy { if (it.isDeadline) 1 else 0 })
+        val dueLines = items.map { it.text }
+
+        // ---- mascot mood + speech bubble ----
+        val deadlines = items.filter { it.isDeadline }.sortedBy { it.date }
+        val overdueCrit = deadlines.firstOrNull { it.date.isBefore(today) }
+        val soonCrit = deadlines.firstOrNull {
+            !it.date.isBefore(today) && ChronoUnit.DAYS.between(today, it.date) <= 2L
+        }
+        val nextEventMinutes = activeToday.mapNotNull { startMinutes(it) }.filter { it > nowMinutes }.minOrNull()
+        val eventSoon = nextEventMinutes != null && nextEventMinutes - nowMinutes <= 60
+
+        val mood = when {
+            overdueCrit != null || soonCrit != null || eventSoon -> Mood.URGENT
+            now.hour in 6..17 -> Mood.DAY
+            now.hour in 18..21 -> Mood.EVENING
+            else -> Mood.NIGHT
+        }
+
+        val tomorrow = upcoming.filter {
+            it.optString("state") != "done" &&
+                parseDate(it.optString("date"))?.let { d -> ChronoUnit.DAYS.between(today, d) == 1L } == true
+        }
+        val bubbleText = when {
+            overdueCrit != null -> overdueCrit.reminder.ifEmpty { overdueCrit.text + " 잊지 마세요!" }
+            soonCrit != null -> soonCrit.reminder.ifEmpty { soonCrit.text + " 잊지 마세요!" }
+            activeToday.isNotEmpty() -> "오늘 ${itemLabel(activeToday.first())} 있어요!"
+            tomorrow.isNotEmpty() -> {
+                val dayOff = tomorrow.firstOrNull { it.optString("title").contains("휴무") }
+                if (dayOff != null) "내일 ${dayOff.optString("title")}예요 🎉"
+                else "내일 ${tomorrow.first().optString("title")} 일정이 있어요!"
+            }
+            parcels.isNotEmpty() -> "택배 오고 있어요 📦"
+            else -> "오늘은 여유로워요 ☕"
+        }
+
+        // ---- Year Progress ----
+        val (permille, pct) = yearProgress(now)
+        val yearLabel = String.format(Locale.US, "%d년 %.1f%%", now.year, pct)
+        val yearCheer = String.format(Locale.US, "%d년도 %.1f%% 지나갔어요 🌱", now.year, pct)
 
         // ---- footer: data updated time ----
         val updated = json.optString("updated_at", "")
@@ -141,38 +225,34 @@ object Summary {
         if (activeToday.isNotEmpty()) {
             digest.add("📌 오늘 " + activeToday.take(3).joinToString(" · ") { itemLabel(it) })
         }
-        val tomorrowItems = dated
-            .filter { ChronoUnit.DAYS.between(today, it.second) == 1L }
-            .map { it.first }
+        val tomorrowItems = upcoming.filter {
+            parseDate(it.optString("date"))?.let { d -> ChronoUnit.DAYS.between(today, d) == 1L } == true
+        }
         if (tomorrowItems.isNotEmpty()) {
             digest.add("➡️ 내일 " + tomorrowItems.take(3).joinToString(" · ") { it.optString("title") })
         }
-        if (settlement != null) {
-            val buildings = settlement.optJSONArray("buildings")
-            if (buildings != null) {
-                for (i in 0 until buildings.length()) {
-                    val b = buildings.optJSONObject(i) ?: continue
-                    val bLabel = b.optString("label", "")
-                    for (item in itemsOf(b.optJSONArray("items"))) {
-                        if (item.optString("state") != "unpaid") continue
-                        val due = parseDate(item.optString("due")) ?: continue
-                        val days = ChronoUnit.DAYS.between(today, due)
-                        if (days <= 2L) {
-                            val tag = when {
-                                days < 0L -> "${-days}일 지남"
-                                days == 0L -> "오늘"
-                                days == 1L -> "D-1"
-                                else -> "D-2"
-                            }
-                            val amount = (if (item.optBoolean("approx", false)) "약 " else "") +
-                                wonMan(item.optLong("amount", 0L))
-                            digest.add("💰 $bLabel ${item.optString("name")} $amount · $tag")
+        if (buildings != null) {
+            for (i in 0 until buildings.length()) {
+                val b = buildings.optJSONObject(i) ?: continue
+                val bLabel = b.optString("label", "")
+                for (item in itemsOf(b.optJSONArray("items"))) {
+                    if (item.optString("state") != "unpaid") continue
+                    val due = parseDate(item.optString("due")) ?: continue
+                    val days = ChronoUnit.DAYS.between(today, due)
+                    if (days <= 2L) {
+                        val tag = when {
+                            days < 0L -> "${-days}일 지남"
+                            days == 0L -> "오늘"
+                            days == 1L -> "D-1"
+                            else -> "D-2"
                         }
+                        val amount = (if (item.optBoolean("approx", false)) "약 " else "") +
+                            wonMan(item.optLong("amount", 0L))
+                        digest.add("💰 $bLabel ${item.optString("name")} $amount · $tag")
                     }
                 }
             }
         }
-        val urgentArr = json.optJSONArray("urgent")
         if (urgentArr != null) {
             for (i in 0 until urgentArr.length()) {
                 val u = urgentArr.optJSONObject(i) ?: continue
@@ -186,12 +266,28 @@ object Summary {
 
         return Result(
             weatherLine = weatherLine,
-            scheduleLines = scheduleLines,
-            realEstateLine = realEstateLine,
-            parcelLine = parcelLine,
+            shortWeather = shortWeather,
+            dueLines = dueLines,
+            bubbleText = bubbleText,
+            yearLabel = yearLabel,
+            yearCheer = yearCheer,
+            yearPermille = permille,
+            yearPercent = pct,
+            mood = mood,
             updatedLabel = updatedLabel,
             digestLines = digest
         )
+    }
+
+    /** Elapsed share of the current calendar year (leap years handled automatically). */
+    fun yearProgress(now: ZonedDateTime = ZonedDateTime.now(KST)): Pair<Int, Double> {
+        val start = LocalDate.of(now.year, 1, 1).atStartOfDay(KST)
+        val end = LocalDate.of(now.year + 1, 1, 1).atStartOfDay(KST)
+        val total = Duration.between(start, end).seconds.toDouble()
+        val elapsed = Duration.between(start, now).seconds.toDouble().coerceIn(0.0, total)
+        val pct = if (total > 0.0) elapsed / total * 100.0 else 0.0
+        val permille = (pct * 10.0).roundToInt().coerceIn(0, 1000)
+        return permille to pct
     }
 
     private fun itemsOf(arr: JSONArray?): List<JSONObject> {
@@ -204,6 +300,8 @@ object Summary {
         return out
     }
 
+    private fun firstNonEmpty(vararg values: String): String = values.firstOrNull { it.isNotBlank() } ?: ""
+
     private fun itemLabel(item: JSONObject): String {
         val title = item.optString("title", "")
         val time = item.optString("time", "")
@@ -212,6 +310,43 @@ object Summary {
         } else {
             "${time.substringBefore("~")} $title"
         }
+    }
+
+    private fun startMinutes(item: JSONObject): Int? {
+        val time = item.optString("time", "").trim()
+        if (time.isEmpty() || time == "종일") return null
+        val m = Regex("(\\d{1,2}):(\\d{2})").find(time.substringBefore("~")) ?: return null
+        return m.groupValues[1].toInt() * 60 + m.groupValues[2].toInt()
+    }
+
+    private val DATE_TOKEN = Regex("(?:(\\d{4})\\s*[-./]\\s*)?(\\d{1,2})\\s*[-/.월]\\s*(\\d{1,2})\\s*일?")
+
+    /** Finds the earliest date mentioned in free text inside [minDays, maxDays] from today. */
+    private fun findDateToken(texts: List<String>, today: LocalDate, minDays: Long, maxDays: Long): LocalDate? {
+        var best: LocalDate? = null
+        for (t in texts) {
+            if (t.isBlank()) continue
+            for (m in DATE_TOKEN.findAll(t)) {
+                val year = m.groupValues[1].toIntOrNull()
+                val month = m.groupValues[2].toIntOrNull() ?: continue
+                val day = m.groupValues[3].toIntOrNull() ?: continue
+                if (month !in 1..12 || day !in 1..31) continue
+                val after = t.substring(m.range.last + 1).trimStart()
+                if (after.startsWith("조회")) continue // past reference dates like "12/28 조회"
+                var date = try {
+                    LocalDate.of(year ?: today.year, month, day)
+                } catch (e: Exception) {
+                    continue
+                }
+                if (year == null && ChronoUnit.DAYS.between(today, date) < -60L) {
+                    date = date.plusYears(1) // "1/10" mentioned in December means next year
+                }
+                val days = ChronoUnit.DAYS.between(today, date)
+                if (days < minDays || days > maxDays) continue
+                if (best == null || date.isBefore(best)) best = date
+            }
+        }
+        return best
     }
 
     fun parseDate(s: String?): LocalDate? {
@@ -259,6 +394,18 @@ object Summary {
         if (pm10.isNotEmpty()) parts.add("미세 $pm10")
         if (pm25.isNotEmpty()) parts.add("초미세 $pm25")
         if (parts.isNotEmpty()) sb.append(" · ").append(parts.joinToString("/"))
+        return sb.toString()
+    }
+
+    /** One compact line for the widget: "4° 흐림 · 미세 보통". */
+    private fun buildShortWeather(w: JSONObject?): String {
+        if (w == null) return "날씨 —"
+        val temp = w.optInt("now_c", 0)
+        val cond = weatherKo(w.optString("condition", ""))
+        val air = w.optString("air", "")
+        val sb = StringBuilder("$temp°")
+        if (cond.isNotEmpty()) sb.append(" $cond")
+        if (air.isNotEmpty()) sb.append(" · 미세 $air")
         return sb.toString()
     }
 

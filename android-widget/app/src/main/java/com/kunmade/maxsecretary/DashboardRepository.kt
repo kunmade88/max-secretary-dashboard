@@ -92,7 +92,7 @@ object DashboardRepository {
             conn.instanceFollowRedirects = true
             conn.setRequestProperty("Accept", "application/json, text/html;q=0.9, */*;q=0.5")
             conn.setRequestProperty("Cache-Control", "no-cache")
-            conn.setRequestProperty("User-Agent", "MaxSecretaryWidget/1.0")
+            conn.setRequestProperty("User-Agent", "MaxSecretaryWidget/1.1")
             if (conn.responseCode != 200) return null
             val sb = StringBuilder()
             BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { reader ->

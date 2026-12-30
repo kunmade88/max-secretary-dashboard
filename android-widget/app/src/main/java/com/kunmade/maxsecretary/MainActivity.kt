@@ -1,18 +1,30 @@
 package com.kunmade.maxsecretary
 
 import android.Manifest
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.view.View
 import android.view.WindowInsets
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.Button
+import android.widget.ProgressBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -22,14 +34,17 @@ import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.random.Random
 
 class MainActivity : Activity() {
 
+    private lateinit var cvChar: MaxCharacterView
+    private lateinit var tvBubble: TextView
+    private lateinit var tvYearLabel: TextView
+    private lateinit var pbYear: ProgressBar
     private lateinit var tvSyncStatus: TextView
     private lateinit var tvWeather: TextView
     private lateinit var tvSchedule: TextView
-    private lateinit var tvRealEstate: TextView
-    private lateinit var tvParcel: TextView
     private lateinit var btnRefresh: Button
     private lateinit var btnNotify: Button
     private lateinit var btnPin: Button
@@ -41,6 +56,30 @@ class MainActivity : Activity() {
 
     private var updatingUi = false
     private var syncing = false
+
+    // mascot animation state
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var breathX: ObjectAnimator? = null
+    private var breathY: ObjectAnimator? = null
+    private var wobble: ObjectAnimator? = null
+    private var zzAnim: ObjectAnimator? = null
+    private var blinkAnim: ObjectAnimator? = null
+    private var lastMood: Summary.Mood? = null
+    private var lastBubble: String? = null
+
+    private val blinkRunnable = object : Runnable {
+        override fun run() {
+            blinkAnim?.cancel()
+            blinkAnim = ObjectAnimator.ofFloat(cvChar, "eyeOpen", 1f, 0f, 1f).apply {
+                duration = 240
+                interpolator = AccelerateDecelerateInterpolator()
+                start()
+            }
+            // sometimes a quick double blink
+            val delay = if (Random.nextFloat() < 0.18f) 230L else Random.nextLong(2400L, 4800L)
+            mainHandler.postDelayed(this, delay)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,11 +98,13 @@ class MainActivity : Activity() {
             }
         }
 
+        cvChar = findViewById(R.id.cvChar)
+        tvBubble = findViewById(R.id.tvBubble)
+        tvYearLabel = findViewById(R.id.tvYearLabel)
+        pbYear = findViewById(R.id.pbYear)
         tvSyncStatus = findViewById(R.id.tvSyncStatus)
         tvWeather = findViewById(R.id.tvWeather)
         tvSchedule = findViewById(R.id.tvSchedule)
-        tvRealEstate = findViewById(R.id.tvRealEstate)
-        tvParcel = findViewById(R.id.tvParcel)
         btnRefresh = findViewById(R.id.btnRefresh)
         btnNotify = findViewById(R.id.btnNotify)
         btnPin = findViewById(R.id.btnPin)
@@ -92,6 +133,99 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshUi()
+        startBreathing()
+        mainHandler.postDelayed(blinkRunnable, 1200L)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        mainHandler.removeCallbacks(blinkRunnable)
+        breathX?.cancel(); breathY?.cancel()
+        wobble?.cancel(); zzAnim?.cancel(); blinkAnim?.cancel()
+        breathX = null; breathY = null; wobble = null; zzAnim = null; blinkAnim = null
+        cvChar.eyeOpen = 1f
+        cvChar.rotation = 0f
+        cvChar.zzPhase = 0f
+    }
+
+    private fun startBreathing() {
+        breathX?.cancel(); breathY?.cancel()
+        breathX = ObjectAnimator.ofFloat(cvChar, View.SCALE_X, 1f, 1.045f).apply {
+            duration = 1400
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            start()
+        }
+        breathY = ObjectAnimator.ofFloat(cvChar, View.SCALE_Y, 1f, 0.965f).apply {
+            duration = 1400
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            start()
+        }
+    }
+
+    private fun applyMoodAnimation(mood: Summary.Mood) {
+        cvChar.mood = mood
+        if (lastMood == mood) return
+        lastMood = mood
+        wobble?.cancel(); wobble = null
+        zzAnim?.cancel(); zzAnim = null
+        cvChar.rotation = 0f
+        cvChar.zzPhase = 0f
+        when (mood) {
+            Summary.Mood.URGENT -> {
+                wobble = ObjectAnimator.ofFloat(cvChar, View.ROTATION, -4f, 4f).apply {
+                    duration = 260
+                    repeatCount = ValueAnimator.INFINITE
+                    repeatMode = ValueAnimator.REVERSE
+                    interpolator = AccelerateDecelerateInterpolator()
+                    start()
+                }
+            }
+            Summary.Mood.NIGHT -> {
+                zzAnim = ObjectAnimator.ofFloat(cvChar, "zzPhase", 0f, 1f).apply {
+                    duration = 1800
+                    repeatCount = ValueAnimator.INFINITE
+                    repeatMode = ValueAnimator.RESTART
+                    start()
+                }
+            }
+            else -> {
+                // day / evening: breathing + blinking only
+            }
+        }
+    }
+
+    private fun setBubble(now: ZonedDateTime, mainText: String, yearCheer: String) {
+        val sb = SpannableStringBuilder()
+        val mainStart = sb.length
+        sb.append(mainText)
+        sb.setSpan(StyleSpan(Typeface.BOLD), mainStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(RelativeSizeSpan(1.08f), mainStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.append("\n")
+        val subStart = sb.length
+        sb.append("🌱 ").append(yearCheer)
+        sb.setSpan(RelativeSizeSpan(0.86f), subStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        tvBubble.text = sb
+        if (lastBubble != mainText) {
+            lastBubble = mainText
+            // little pop when the message changes
+            tvBubble.scaleX = 0.94f
+            tvBubble.scaleY = 0.94f
+            tvBubble.animate().scaleX(1f).scaleY(1f)
+                .setDuration(280)
+                .setInterpolator(OvershootInterpolator(2.2f))
+                .start()
+        }
+    }
+
+    private fun bindYear(now: ZonedDateTime) {
+        val (permille, pct) = Summary.yearProgress(now)
+        pbYear.max = 1000
+        pbYear.progress = permille
+        tvYearLabel.text = String.format(Locale.US, "Year Progress · %d년 %.1f%%", now.year, pct)
     }
 
     private fun refreshUi() {
@@ -100,6 +234,9 @@ class MainActivity : Activity() {
         updatingUi = false
         btnTime.text = "알람 시간 ${timeLabel()}"
         updateNotifyButton()
+
+        val now = ZonedDateTime.now(Summary.KST)
+        bindYear(now)
 
         val synced = Prefs.syncedAt(this)
         if (synced > 0L) {
@@ -113,21 +250,36 @@ class MainActivity : Activity() {
 
         val jsonStr = Prefs.cachedJson(this)
         if (jsonStr.isNullOrEmpty()) {
+            applyMoodAnimation(moodForHour(now))
+            setBubble(now, "안녕하세요, 맥스예요!", String.format(Locale.US, "%d년도 %.1f%% 지나갔어요 🌱", now.year, Summary.yearProgress(now).second))
             tvWeather.text = "🌤 날씨 —"
             tvSchedule.text = "↻ 지금 새로고침을 눌러 데이터를 받아 오세요."
-            tvRealEstate.text = ""
-            tvParcel.text = ""
             return
         }
         try {
-            val r = Summary.fromJson(JSONObject(jsonStr), ZonedDateTime.now(Summary.KST), synced)
+            val r = Summary.fromJson(JSONObject(jsonStr), now, synced)
+            applyMoodAnimation(r.mood)
+            setBubble(now, r.bubbleText, r.yearCheer)
             tvWeather.text = "🌤 " + r.weatherLine
-            tvSchedule.text = r.scheduleLines.joinToString("\n")
-            tvRealEstate.text = r.realEstateLine
-            tvParcel.text = r.parcelLine
+            tvSchedule.text = if (r.dueLines.isEmpty()) {
+                "지금 챙길 기한은 없어요 ✨"
+            } else {
+                r.dueLines.joinToString("\n")
+            }
         } catch (e: Exception) {
-            tvSchedule.text = "저장된 데이터를 읽지 못했어요. 새로고침을 눌러 주세요."
+            applyMoodAnimation(Summary.Mood.URGENT)
+            setBubble(now, "저장된 데이터를 읽지 못했어요. 새로고침을 눌러 주세요.", r_yearCheer(now))
+            tvSchedule.text = ""
         }
+    }
+
+    private fun r_yearCheer(now: ZonedDateTime): String =
+        String.format(Locale.US, "%d년도 %.1f%% 지나갔어요 🌱", now.year, Summary.yearProgress(now).second)
+
+    private fun moodForHour(now: ZonedDateTime): Summary.Mood = when (now.hour) {
+        in 6..17 -> Summary.Mood.DAY
+        in 18..21 -> Summary.Mood.EVENING
+        else -> Summary.Mood.NIGHT
     }
 
     private fun doRefresh() {

@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_bg">#1C1F26</color>
-    <color name="widget_text">#F2F4F8</color>
-    <color name="widget_muted">#9AA1AE</color>
-    <color name="widget_stroke">#33FFFFFF</color>
+    <color name="widget_bg">#1D2636</color>
+    <color name="widget_bubble">#273447</color>
+    <color name="widget_text">#EDF3FF</color>
+    <color name="widget_muted">#9FB0C9</color>
+    <color name="widget_stroke">#334F8DF7</color>
+    <color name="widget_track">#33FFFFFF</color>
+    <color name="widget_progress_start">#8FC1FF</color>
+    <color name="widget_progress_end">#5B9BFF</color>
 </resources>
