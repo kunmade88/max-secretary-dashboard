@@ -460,7 +460,7 @@
   @keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
   @keyframes bubbleFloat{
     0%,100%{transform:translateX(var(--bax,-50%)) translateY(0)}
-    50%{transform:translateX(var(--bax,-50%)) translateY(-2.2px)}
+    50%{transform:translateX(var(--bax,-50%)) translateY(var(--bamp,-1.6px))}
   }
   @media (prefers-reduced-motion: reduce){
     .spot img.chr,.puff,.lb-dot,.bb,.bb-red .bb-dot{animation:none !important}
@@ -470,9 +470,9 @@
     .bb{font-size:8px;padding:1.5px 5px 1.5px 4px}
     .bb-n{font-size:7px;padding:0 3px}
   }
-  /* 좁은 화면에서는 캐릭터 이름표(총괄)와 택배 말풍선이 스치지 않게 살짝 내린다 */
-  @media (max-width: 410px){
-    .bb[data-bb="parcel"]{--bdy:2.5px}
+  /* 좁은 화면에서는 캐릭터 이름표(총괄)와 택배 말풍선이 스치지 않게 살짝 내리고 덜 띄운다 */
+  @media (max-width: 440px){
+    .bb[data-bb="parcel"]{--bdy:2.5px;--bamp:-0.6px}
   }
 
   /* ---------- widget / narrow-short view ---------- */
