@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private lateinit var tvSyncStatus: TextView
     private lateinit var tvWeather: TextView
     private lateinit var tvSchedule: TextView
+    private lateinit var tvParcels: TextView
     private lateinit var btnRefresh: Button
     private lateinit var btnNotify: Button
     private lateinit var btnPin: Button
@@ -105,6 +106,7 @@ class MainActivity : Activity() {
         tvSyncStatus = findViewById(R.id.tvSyncStatus)
         tvWeather = findViewById(R.id.tvWeather)
         tvSchedule = findViewById(R.id.tvSchedule)
+        tvParcels = findViewById(R.id.tvParcels)
         btnRefresh = findViewById(R.id.btnRefresh)
         btnNotify = findViewById(R.id.btnNotify)
         btnPin = findViewById(R.id.btnPin)
@@ -254,6 +256,7 @@ class MainActivity : Activity() {
             setBubble(now, "안녕하세요, 맥스예요!", String.format(Locale.US, "%d년도 %.1f%% 지나갔어요 🌱", now.year, Summary.yearProgress(now).second))
             tvWeather.text = "🌤 날씨 —"
             tvSchedule.text = "↻ 지금 새로고침을 눌러 데이터를 받아 오세요."
+            tvParcels.visibility = View.GONE
             return
         }
         try {
@@ -266,10 +269,17 @@ class MainActivity : Activity() {
             } else {
                 r.dueLines.joinToString("\n")
             }
+            if (r.parcelChip.isBlank()) {
+                tvParcels.visibility = View.GONE
+            } else {
+                tvParcels.visibility = View.VISIBLE
+                tvParcels.text = r.parcelChip
+            }
         } catch (e: Exception) {
             applyMoodAnimation(Summary.Mood.URGENT)
             setBubble(now, "저장된 데이터를 읽지 못했어요. 새로고침을 눌러 주세요.", r_yearCheer(now))
             tvSchedule.text = ""
+            tvParcels.visibility = View.GONE
         }
     }
 

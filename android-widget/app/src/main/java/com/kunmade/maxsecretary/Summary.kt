@@ -18,6 +18,8 @@ import kotlin.math.roundToLong
  *
  * v1.1: the widget only shows items that have a date/deadline, plus the mascot's
  * speech bubble, the Year Progress bar and the weather line.
+ * v1.2: active parcels get their own dedicated slot (parcelLine) that is always shown
+ * regardless of how many schedule lines fill the list, plus a chip line for the app screen.
  */
 object Summary {
     val KST: ZoneId = ZoneId.of("Asia/Seoul")
@@ -28,6 +30,11 @@ object Summary {
         val weatherLine: String,
         val shortWeather: String,
         val dueLines: List<String>,
+        /** "📦 Temu ~01/10 도착 예정" (" 외 N건" when more) — empty when no active parcel. */
+        val parcelLine: String,
+        /** "📦 진행 중 택배 · Temu ~01/10 도착 예정" for the app screen chip — empty when none. */
+        val parcelChip: String,
+        val parcelCount: Int,
         val bubbleText: String,
         val yearLabel: String,
         val yearCheer: String,
@@ -153,7 +160,7 @@ object Summary {
             }
         }
 
-        // ---- active parcels with an eta ----
+        // ---- active parcels: dedicated slot, never pushed out by schedule lines ----
         val parcels = ArrayList<JSONObject>()
         val parcelArr = json.optJSONArray("parcels")
         if (parcelArr != null) {
@@ -162,13 +169,22 @@ object Summary {
                 if (p.optString("state") == "active") parcels.add(p)
             }
         }
-        for (p in parcels) {
-            val eta = parseDate(p.optString("eta")) ?: continue
-            val name = parcelName(p.optString("title"))
-            if (name.isEmpty()) continue
-            items.add(Due(eta, "📦 $name ~${mmdd(eta.toString())}", reminder = "$name 택배 ~${mmdd(eta.toString())} 도착 예정이에요!"))
+        // earliest ETA first; parcels without an ETA go last
+        val parcelEntries = parcels.map { p ->
+            val name = parcelName(p.optString("title")).ifEmpty { "택배" }
+            name to parseDate(p.optString("eta"))
+        }.sortedWith(compareBy({ it.second ?: LocalDate.MAX }, { it.first }))
+        val parcelText: String = if (parcelEntries.isEmpty()) "" else {
+            val (name, eta) = parcelEntries.first()
+            val head = if (eta != null) "$name ~${mmdd(eta.toString())} 도착 예정" else "$name 배송 중"
+            val extra = parcelEntries.size - 1
+            if (extra > 0) "$head 외 ${extra}건" else head
         }
+        val parcelLine = if (parcelText.isEmpty()) "" else "📦 $parcelText"
+        val parcelChip = if (parcelText.isEmpty()) "" else "📦 진행 중 택배 · $parcelText"
+        val parcelCount = parcelEntries.size
 
+        // schedule / deadline items only — parcels live in their own slot
         items.sortWith(compareBy<Due> { it.date }.thenBy { if (it.isDeadline) 1 else 0 })
         val dueLines = items.map { it.text }
 
@@ -192,7 +208,7 @@ object Summary {
             it.optString("state") != "done" &&
                 parseDate(it.optString("date"))?.let { d -> ChronoUnit.DAYS.between(today, d) == 1L } == true
         }
-        val bubbleText = when {
+        val scheduleBubble: String? = when {
             overdueCrit != null -> overdueCrit.reminder.ifEmpty { overdueCrit.text + " 잊지 마세요!" }
             soonCrit != null -> soonCrit.reminder.ifEmpty { soonCrit.text + " 잊지 마세요!" }
             activeToday.isNotEmpty() -> "오늘 ${itemLabel(activeToday.first())} 있어요!"
@@ -201,7 +217,13 @@ object Summary {
                 if (dayOff != null) "내일 ${dayOff.optString("title")}예요 🎉"
                 else "내일 ${tomorrow.first().optString("title")} 일정이 있어요!"
             }
-            parcels.isNotEmpty() -> "택배 오고 있어요 📦"
+            else -> null
+        }
+        // active parcel always gets a line in the bubble as well
+        val bubbleText = when {
+            scheduleBubble != null && parcelLine.isNotEmpty() -> "$scheduleBubble\n$parcelLine"
+            scheduleBubble != null -> scheduleBubble
+            parcelLine.isNotEmpty() -> "택배 오고 있어요!\n$parcelLine"
             else -> "오늘은 여유로워요 ☕"
         }
 
@@ -231,6 +253,7 @@ object Summary {
         if (tomorrowItems.isNotEmpty()) {
             digest.add("➡️ 내일 " + tomorrowItems.take(3).joinToString(" · ") { it.optString("title") })
         }
+        if (parcelChip.isNotEmpty()) digest.add(parcelChip)
         if (buildings != null) {
             for (i in 0 until buildings.length()) {
                 val b = buildings.optJSONObject(i) ?: continue
@@ -268,6 +291,9 @@ object Summary {
             weatherLine = weatherLine,
             shortWeather = shortWeather,
             dueLines = dueLines,
+            parcelLine = parcelLine,
+            parcelChip = parcelChip,
+            parcelCount = parcelCount,
             bubbleText = bubbleText,
             yearLabel = yearLabel,
             yearCheer = yearCheer,

@@ -40,6 +40,7 @@ object WidgetRenderer {
                 val result = Summary.fromJson(JSONObject(cached), now, Prefs.syncedAt(ctx))
                 bindMascot(views, result)
                 bindSchedule(views, result.dueLines)
+                bindParcel(views, result.parcelLine)
                 views.setTextViewText(R.id.tvFooter, result.updatedLabel)
             }
             views.setTextViewText(R.id.tvWeather, "↻ 동기화 중…")
@@ -63,6 +64,7 @@ object WidgetRenderer {
             bindMood(views, Summary.Mood.DAY)
             views.setTextViewText(R.id.tvBubble, "안녕하세요! ↻ 눌러서 새로고침 해 주세요")
             bindSchedule(views, emptyList())
+            bindParcel(views, "")
         } else {
             try {
                 val result = Summary.fromJson(JSONObject(cached), now, Prefs.syncedAt(ctx))
@@ -70,10 +72,12 @@ object WidgetRenderer {
                 footer = result.updatedLabel
                 bindMascot(views, result)
                 bindSchedule(views, result.dueLines)
+                bindParcel(views, result.parcelLine)
             } catch (e: Exception) {
                 bindMood(views, Summary.Mood.URGENT)
                 views.setTextViewText(R.id.tvBubble, "데이터를 읽지 못했어요. ↻ 다시 시도")
                 bindSchedule(views, emptyList())
+                bindParcel(views, "")
             }
         }
         views.setTextViewText(R.id.tvWeather, weather)
@@ -106,6 +110,16 @@ object WidgetRenderer {
         }
     }
 
+    /** Dedicated slot for active parcels: always visible when there is one, GONE when none. */
+    private fun bindParcel(views: RemoteViews, line: String) {
+        if (line.isBlank()) {
+            views.setViewVisibility(R.id.tvParcel, View.GONE)
+        } else {
+            views.setViewVisibility(R.id.tvParcel, View.VISIBLE)
+            views.setTextViewText(R.id.tvParcel, line)
+        }
+    }
+
     private fun bindYear(views: RemoteViews, now: ZonedDateTime) {
         val (permille, pct) = Summary.yearProgress(now)
         views.setProgressBar(R.id.pbYear, 1000, permille, false)
@@ -125,6 +139,7 @@ object WidgetRenderer {
         views.setOnClickPendingIntent(R.id.widget_root, openPi)
         views.setOnClickPendingIntent(R.id.tvTitle, openPi)
         views.setOnClickPendingIntent(R.id.tvBubble, openPi)
+        views.setOnClickPendingIntent(R.id.tvParcel, openPi)
 
         val refreshIntent = Intent(ctx, WidgetProvider::class.java).setAction(ACTION_REFRESH)
         val refreshPi = PendingIntent.getBroadcast(

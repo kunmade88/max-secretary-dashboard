@@ -13,6 +13,10 @@
     <color name="widget_progress_start">#8FC1FF</color>
     <color name="widget_progress_end">#4F8DF7</color>
 
+    <!-- Active parcel chip (overridden in values-night) -->
+    <color name="parcel_chip_bg">#E1EEFF</color>
+    <color name="parcel_chip_text">#2F6FE0</color>
+
     <!-- App screen colors (soft sky tint) -->
     <color name="ui_bg">#F3F8FF</color>
     <color name="ui_card">#FFFFFF</color>

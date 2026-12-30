@@ -118,6 +118,25 @@
                 android:textSize="14sp" />
 
             <TextView
+                android:id="@+id/tvParcels"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/app_parcel_chip"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="2"
+                android:paddingStart="12dp"
+                android:paddingTop="9dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="9dp"
+                android:text="📦 진행 중 택배 · Temu ~01/10 도착 예정"
+                android:textColor="@color/parcel_chip_text"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tvWeather"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

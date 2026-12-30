@@ -8,4 +8,6 @@
     <color name="widget_track">#33FFFFFF</color>
     <color name="widget_progress_start">#8FC1FF</color>
     <color name="widget_progress_end">#5B9BFF</color>
+    <color name="parcel_chip_bg">#233A5C</color>
+    <color name="parcel_chip_text">#9CC3FF</color>
 </resources>
