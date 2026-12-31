@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31 11:24 KST",
+  "updated_at": "2026-12-31 12:00 KST",
   "user_name": "쿤",
   "assistant_name": "맥스",
   "greeting": "담당 5명이 일하고 있어요",
@@ -181,7 +181,7 @@
       "icon": "🏦",
       "title": "하나은행 대출 실행 예정일",
       "due": "2026-12-31",
-      "memo": "전사휴무(은행 정상 영업일) · 실행 시각·계좌 잔액 확인"
+      "memo": "대출 실행·잔금 송금 완료 · 16:00까지 전입세대확인서·신분증 제출 확인"
     }
   ],
   "urgent": [
@@ -472,7 +472,7 @@
   ],
   "settlement": {
     "title": "군산 경남아너스빌 정산",
-    "updated_at": "2026-12-30",
+    "updated_at": "2026-12-31",
     "current": "109",
     "buildings": [
       {
@@ -489,7 +489,84 @@
             "checked_at": "2026-12-30",
             "due": "",
             "account": "",
-            "memo": "2026-12-30 납부완료"
+            "memo": "2026-12-30 10:14 납부완료"
+          },
+          {
+            "id": "s109-legal",
+            "name": "법무사 비용 (법무법인 대한중앙)",
+            "amount": 5479701,
+            "approx": false,
+            "state": "paid",
+            "checked_at": "2026-12-31",
+            "due": "",
+            "account": "",
+            "memo": "2026-12-31 09:53 송금완료"
+          },
+          {
+            "id": "s109-stamp",
+            "name": "인지세 수납",
+            "amount": 75000,
+            "approx": false,
+            "state": "paid",
+            "checked_at": "2026-12-31",
+            "due": "",
+            "account": "",
+            "memo": "2026-12-31 10:02 대출 실행 시 대체"
+          },
+          {
+            "id": "s109-bondfee",
+            "name": "채권할인료",
+            "amount": 340120,
+            "approx": false,
+            "state": "paid",
+            "checked_at": "2026-12-31",
+            "due": "",
+            "account": "",
+            "memo": "2026-12-31 10:02 송금완료"
+          },
+          {
+            "id": "s109-midloan",
+            "name": "중도금대출 상환 (전북은행)",
+            "amount": 225332938,
+            "approx": false,
+            "state": "paid",
+            "checked_at": "2026-12-31",
+            "due": "",
+            "account": "",
+            "memo": "2026-12-31 10:05 상환완료"
+          },
+          {
+            "id": "s109-balance",
+            "name": "분양잔금 (경남기업)",
+            "amount": 112500000,
+            "approx": false,
+            "state": "paid",
+            "checked_at": "2026-12-31",
+            "due": "",
+            "account": "",
+            "memo": "2026-12-31 10:06 송금완료"
+          },
+          {
+            "id": "s109-balcony",
+            "name": "발코니확장 (경남기업)",
+            "amount": 13900000,
+            "approx": false,
+            "state": "paid",
+            "checked_at": "2026-12-31",
+            "due": "",
+            "account": "",
+            "memo": "2026-12-31 10:07 송금완료"
+          },
+          {
+            "id": "s109-certfee",
+            "name": "전입세대확인서 발급 수수료",
+            "amount": 400,
+            "approx": false,
+            "state": "paid",
+            "checked_at": "2026-12-31",
+            "due": "",
+            "account": "",
+            "memo": "2026-12-31 10:50 발급완료 (세대주 없음)"
           },
           {
             "id": "s109-closet",
