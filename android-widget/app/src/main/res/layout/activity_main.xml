@@ -72,7 +72,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:fontFamily="sans-serif-medium"
-                android:text="Year Progress · 2026년 99.6%"
+                android:text="Year Progress"
                 android:textColor="@color/ui_text"
                 android:textSize="13sp"
                 android:textStyle="bold" />

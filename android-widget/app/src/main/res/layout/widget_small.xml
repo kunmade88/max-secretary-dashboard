@@ -268,7 +268,7 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- slim Year Progress line: 2026 · 6dp pill bar · 99.7% · updated HH:mm -->
+    <!-- slim Year Progress line: YYYY (current KST year at runtime) · 6dp pill bar · 99.7% · updated HH:mm -->
     <LinearLayout
         android:id="@+id/rowYear"
         android:layout_width="match_parent"
@@ -285,7 +285,7 @@
             android:fontFeatureSettings="tnum"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="2026"
+            android:text="····"
             android:textColor="@color/widget_text"
             android:textSize="10.5sp"
             android:textStyle="bold" />

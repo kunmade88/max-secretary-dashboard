@@ -20,6 +20,7 @@ object SyncScheduler {
     private const val ALARM_NAME = "secretary-alarm-check"
     private const val DUE_NAME = "secretary-due-alarm"
     private const val NOW_NAME = "secretary-now-sync"
+    private const val YEAR_NAME = "secretary-year-rollover"
     private const val TAG = "secretary"
 
     /** Hourly background sync while a network is available. */
@@ -35,6 +36,28 @@ object SyncScheduler {
         WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(
             PERIODIC_NAME,
             ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
+        scheduleYearRollover(ctx, replace = false)
+    }
+
+    /**
+     * One-time sync just after KST midnight on Jan 1 so the widget's Year Progress label
+     * flips to the new year right away even if the hourly sync is delayed by Doze.
+     */
+    fun scheduleYearRollover(ctx: Context, replace: Boolean = true) {
+        val now = ZonedDateTime.now(Summary.KST)
+        var target = now.toLocalDate().withDayOfYear(1).plusYears(1)
+            .atStartOfDay(Summary.KST).plusSeconds(5)
+        if (!target.isAfter(now)) target = target.plusYears(1)
+        val delay = Duration.between(now, target).toMillis().coerceAtLeast(1000L)
+        val request = OneTimeWorkRequestBuilder<SyncWorker>()
+            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+            .addTag(TAG)
+            .build()
+        WorkManager.getInstance(ctx).enqueueUniqueWork(
+            YEAR_NAME,
+            if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
             request
         )
     }

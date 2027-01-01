@@ -10,6 +10,11 @@ class SyncWorker(appContext: Context, params: WorkerParameters) : CoroutineWorke
         val fromAlarm = inputData.getBoolean(KEY_ALARM_CHECK, false)
         SyncEngine.sync(applicationContext)
         try {
+            SyncScheduler.scheduleYearRollover(applicationContext, replace = true)
+        } catch (e: Exception) {
+            // rollover scheduling failure should not fail the sync
+        }
+        try {
             if (fromAlarm) {
                 SyncScheduler.scheduleAlarmCheck(applicationContext, append = true)
             } else {

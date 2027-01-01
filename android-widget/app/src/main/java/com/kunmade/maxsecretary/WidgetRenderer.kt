@@ -218,7 +218,7 @@ object WidgetRenderer {
         }
     }
 
-    /** Slim footer: 2026 · 6dp pill bar · 99.7% · updated HH:mm. */
+    /** Slim footer: current KST year (e.g. 2027) · 6dp pill bar · 99.7% · updated HH:mm. */
     private fun bindYear(views: RemoteViews, yearLabel: String, progress: Pair<Int, Double>) {
         val (permille, pct) = progress
         views.setProgressBar(R.id.pbYear, 1000, permille, false)
