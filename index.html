@@ -663,9 +663,9 @@
   <section class="daybar" id="daybar" aria-label="올해 진행도와 오늘 날짜·날씨">
     <div class="prow">
       <span class="plabel"><span id="dYear">2027</span><span class="plong"> YEAR PROGRESS</span></span>
-      <span class="ppct"><b id="dPct">0.369582</b><span class="psign">%</span></span>
+      <span class="ppct"><b id="dPct">0.369861</b><span class="psign">%</span></span>
     </div>
-    <div class="pbar"><i id="dBar" style="width:0.3696%"></i></div>
+    <div class="pbar"><i id="dBar" style="width:0.3699%"></i></div>
     <div class="drow">
       <span class="ddate">
         <span class="dbig"><span class="dlong" id="dLong">1월 2일</span><span class="dshort" id="dShort">1/2</span></span>
@@ -1929,7 +1929,7 @@ function renderAptSettle(){
   } else {
     const s = settleSummaryOf(b);
     const stat = '<div class="st-stats">' +
-      '<div class="st-stat"><i>완료</i><b>' + wonComma(s.paid) + '원</b></div>' +
+      '<div class="st-stat"><i>완료</i><b>' + (s.totalApprox ? '약 ' : '') + wonComma(s.paid) + '원</b></div>' +
       '<div class="st-stat unpaid"><i>미입금</i><b>' + (s.unpaidApprox ? '약 ' : '') + wonComma(s.unpaid) + '원</b></div>' +
       '<div class="st-stat"><i>합계</i><b>' + (s.totalApprox ? '약 ' : '') + wonComma(s.total) + '원</b></div>' +
     '</div>';
@@ -1952,7 +1952,7 @@ function renderAptSettle(){
         '<div class="st-lbl">' + escHtml(b.label) + ' 미입금</div>' +
         '<div class="st-big">' + (s.unpaidApprox ? '<span class="st-px">약</span>' : '') + wonComma(s.unpaid) + '<span class="st-unit">원</span></div>' +
         '<div class="st-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + s.pct.toFixed(0) + '"><i style="width:' + s.pct.toFixed(1) + '%"></i></div>' +
-        '<div class="st-meta"><span>납부 완료 <b>' + wonComma(s.paid) + '원</b> · ' + s.paidN + '/' + s.items.length + '</span>' +
+        '<div class="st-meta"><span>납부 완료 <b>' + (s.totalApprox ? '약 ' : '') + wonComma(s.paid) + '원</b> · ' + s.paidN + '/' + s.items.length + '</span>' +
           '<span>전체 ' + wonText(s.total, s.totalApprox) + '</span></div>' +
         stat +
       '</div>' +
