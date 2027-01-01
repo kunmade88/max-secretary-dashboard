@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-02 02:24 KST",
+  "updated_at": "2027-01-02 04:24 KST",
   "user_name": "쿤",
   "assistant_name": "맥스",
   "greeting": "담당 5명이 일하고 있어요",
@@ -12,13 +12,13 @@
     "feels_like_c": -8,
     "high_c": -4,
     "low_c": -10,
-    "precip_chance": 34,
-    "precip_label": "강수 확률 34% · 한파 주의",
+    "precip_chance": 0,
+    "precip_label": "비·눈 없음 · 한파 주의",
     "air": "좋음",
     "air_pm25": "좋음",
-    "air_pm10_value": 15.0,
-    "air_pm25_value": 6.0,
-    "observed_at": "2027-01-02 02:24 KST",
+    "air_pm10_value": 16.0,
+    "air_pm25_value": 7.0,
+    "observed_at": "2027-01-02 04:24 KST",
     "source": "Apple Weather · AirKorea(한국환경공단)"
   },
   "room_hotspots": [
