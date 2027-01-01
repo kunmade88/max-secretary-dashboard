@@ -466,7 +466,7 @@
   ],
   "settlement": {
     "title": "군산 경남아너스빌 정산",
-    "updated_at": "2026-12-31",
+    "updated_at": "2027-01-01",
     "current": "109",
     "buildings": [
       {
@@ -588,12 +588,12 @@
             "id": "s109-aircon",
             "name": "에어컨",
             "amount": 4700000,
-            "approx": true,
-            "state": "unpaid",
-            "checked_at": "",
+            "approx": false,
+            "state": "paid",
+            "checked_at": "2027-01-01",
             "due": "",
             "account": "",
-            "memo": "정확한 견적·계약 금액 확인 필요"
+            "memo": "2027-01-01 09:42 카드 일시불 결제"
           }
         ]
       },
