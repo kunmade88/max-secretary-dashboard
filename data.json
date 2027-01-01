@@ -1,14 +1,14 @@
 {
-  "updated_at": "2027-01-02 05:46 KST",
+  "updated_at": "2027-01-02 06:24 KST",
   "user_name": "쿤",
   "assistant_name": "맥스",
   "greeting": "담당 5명이 일하고 있어요",
   "weather": {
     "place": "서울",
     "date": "2027-01-02",
-    "condition": "부분 흐림",
-    "emoji": "⛅",
-    "now_c": -8,
+    "condition": "대체로 맑음",
+    "emoji": "🌤️",
+    "now_c": -9,
     "feels_like_c": -9,
     "high_c": -3,
     "low_c": -10,
@@ -16,9 +16,9 @@
     "precip_label": "비·눈 없음 · 한파 주의",
     "air": "좋음",
     "air_pm25": "좋음",
-    "air_pm10_value": 14,
-    "air_pm25_value": 9,
-    "observed_at": "2027-01-02 05:34 KST",
+    "air_pm10_value": 14.0,
+    "air_pm25_value": 11.0,
+    "observed_at": "2027-01-02 06:24 KST",
     "source": "Apple Weather · AirKorea(한국환경공단)"
   },
   "room_hotspots": [
